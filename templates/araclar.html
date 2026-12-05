@@ -1,59 +1,70 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="utf-8">
-    <title>Araçlar</title>
-</head>
-<body>
-    <form method="post" action="{{ url_for('cikis') }}">
-        Giriş yapan: <strong>{{ session.kullanici_adi }}</strong>
-        {% if not session.yetkili %}(salt okunur){% endif %}
-        <button type="submit">Çıkış</button>
-    </form>
-    <h1>Araçlar</h1>
-    {% for mesaj in get_flashed_messages() %}
-        <p><strong>{{ mesaj }}</strong></p>
-    {% endfor %}
+{% extends "base.html" %}
+{% block baslik %}Araçlar - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Araçlar <span class="badge text-bg-secondary">{{ araclar|length }}</span></h1>
     {% if session.yetkili %}
-    <p><a href="{{ url_for('arac_ekle') }}">+ Yeni araç ekle</a></p>
+    <a class="btn btn-primary" href="{{ url_for('arac_ekle') }}">+ Yeni araç ekle</a>
     {% endif %}
-    <form method="get">
-        <input name="q" value="{{ arama }}" placeholder="Plaka, marka veya model">
-        <button type="submit">Ara</button>
-        <a href="{{ url_for('araclar') }}">Temizle</a>
-    </form>
-    <p>{{ araclar|length }} araç bulundu.</p>
-    <table border="1">
-        <tr>
-            <th>Plaka</th>
-            <th>Marka</th>
-            <th>Model</th>
-            <th>Yıl</th>
-            <th>Yakıt Türü</th>
-            <th>Günlük Fiyat</th>
-            <th>Durum</th>
-            {% if session.yetkili %}<th>İşlem</th>{% endif %}
-        </tr>
-        {% for a in araclar %}
-        <tr>
-            <td>{{ a.plate }}</td>
-            <td>{{ a.marka }}</td>
-            <td>{{ a.model }}</td>
-            <td>{{ a.model_year }}</td>
-            <td>{{ a.fuel_type }}</td>
-            <td>{{ a.daily_price }}</td>
-            <td>{{ a.status }}</td>
-            {% if session.yetkili %}
-            <td>
-                <a href="{{ url_for('arac_duzenle', arac_id=a.id) }}">Düzenle</a>
-                <form method="post" action="{{ url_for('arac_sil', arac_id=a.id) }}" style="display:inline"
-                      onsubmit="return confirm('Bu araç silinsin mi?')">
-                    <button type="submit">Sil</button>
-                </form>
-            </td>
-            {% endif %}
-        </tr>
-        {% endfor %}
-    </table>
-</body>
-</html>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka, marka veya model">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Ara</button>
+        <a class="btn btn-link" href="{{ url_for('araclar') }}">Temizle</a>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Plaka</th>
+                    <th>Marka</th>
+                    <th>Model</th>
+                    <th>Yıl</th>
+                    <th>Yakıt Türü</th>
+                    <th class="text-end">Günlük Fiyat</th>
+                    <th>Durum</th>
+                    {% if session.yetkili %}<th class="text-end">İşlem</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {# Veritabanindaki durum kodlari ekranda Turkce ve renkli gosterilir #}
+                {% set durum_adlari = {'AVAILABLE': ('Müsait', 'success'),
+                                       'RENTED': ('Kirada', 'warning'),
+                                       'MAINTENANCE': ('Bakımda', 'danger')} %}
+                {% for a in araclar %}
+                {% set durum = durum_adlari.get(a.status, (a.status, 'secondary')) %}
+                <tr>
+                    <td class="fw-semibold text-nowrap">{{ a.plate }}</td>
+                    <td>{{ a.marka }}</td>
+                    <td>{{ a.model }}</td>
+                    <td>{{ a.model_year }}</td>
+                    <td>{{ a.fuel_type }}</td>
+                    <td class="text-end text-nowrap">{{ a.daily_price }} ₺</td>
+                    <td><span class="badge text-bg-{{ durum[1] }}">{{ durum[0] }}</span></td>
+                    {% if session.yetkili %}
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('arac_duzenle', arac_id=a.id) }}">Düzenle</a>
+                        <form method="post" action="{{ url_for('arac_sil', arac_id=a.id) }}" class="d-inline"
+                              onsubmit="return confirm('Bu araç silinsin mi?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">Araç bulunamadı.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

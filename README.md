@@ -7,7 +7,7 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 - **Veritabanı:** Microsoft SQL Server
 - **Backend:** Python, Flask
 - **Veritabanı bağlantısı:** pyodbc (ham SQL, ORM kullanılmadı)
-- **Arayüz:** HTML, Jinja2 şablonları
+- **Arayüz:** HTML, Jinja2 şablonları, Bootstrap 5 (CDN üzerinden, internet gerekir)
 
 ## Şu anki özellikler
 
