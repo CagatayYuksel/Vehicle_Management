@@ -1,9 +1,16 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, abort
+import os
+import secrets
+from functools import wraps
+
+from flask import Flask, render_template, request, redirect, url_for, flash, abort, session
+from werkzeug.security import check_password_hash
 import pyodbc
 
 app = Flask(__name__)
-# flash() mesajlari icin gerekli
-app.secret_key = "gelistirme-anahtari"
+# Oturum cerezini imzalar. Repoya sabit anahtar yazilmaz; ortam degiskeni yoksa rastgele uretilir.
+app.secret_key = os.environ.get("FILO_SECRET_KEY") or secrets.token_hex(32)
+# Baska sitelerden gonderilen formlarda oturum cerezi gitmez
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 YAKITLAR = ["Benzin", "Dizel", "Hibrit", "Elektrik"]
 VITESLER = ["Manuel", "Otomatik"]
@@ -75,6 +82,48 @@ def form_sayfasi(baslik, arac):
                            yakitlar=YAKITLAR, vitesler=VITESLER, durumlar=DURUMLAR)
 
 
+# Her istekten once calisir: giris yapmayan kullanici yalnizca giris sayfasini gorur.
+@app.before_request
+def giris_kontrolu():
+    if request.endpoint not in ("giris", "static") and "kullanici_id" not in session:
+        return redirect(url_for("giris"))
+
+
+def yetkili_gerekli(fonksiyon):
+    """Ekleme, duzenleme, silme yalnizca is_staff kullanicilara aciktir."""
+    @wraps(fonksiyon)
+    def kontrol(*args, **kwargs):
+        if not session.get("yetkili"):
+            abort(403)
+        return fonksiyon(*args, **kwargs)
+    return kontrol
+
+
+@app.route('/giris', methods=["GET", "POST"])
+def giris():
+    if request.method == "POST":
+        satirlar = sorgula(
+            "SELECT id, username, password_hash, is_staff FROM Users WHERE username = ? AND is_active = 1",
+            (request.form.get("username", "").strip(),))
+        kullanici = satirlar[0] if satirlar else None
+        # Sifre duz saklanmaz; girilen sifre, kayitli hash ile karsilastirilir.
+        if kullanici and kullanici.password_hash and check_password_hash(
+                kullanici.password_hash, request.form.get("password", "")):
+            session.clear()
+            session["kullanici_id"] = kullanici.id
+            session["kullanici_adi"] = kullanici.username
+            session["yetkili"] = bool(kullanici.is_staff)
+            return redirect(url_for("araclar"))
+        flash("Kullanıcı adı veya şifre hatalı.")
+    return render_template("giris.html")
+
+
+@app.route('/cikis', methods=["POST"])
+def cikis():
+    session.clear()
+    return redirect(url_for("giris"))
+
+
 @app.route('/')
 def ana_sayfa():
     return redirect(url_for("araclar"))
@@ -101,6 +150,7 @@ def araclar():
 
 
 @app.route('/araclar/yeni', methods=["GET", "POST"])
+@yetkili_gerekli
 def arac_ekle():
     if request.method == "POST":
         try:
@@ -118,6 +168,7 @@ def arac_ekle():
 
 
 @app.route('/araclar/<int:arac_id>/duzenle', methods=["GET", "POST"])
+@yetkili_gerekli
 def arac_duzenle(arac_id):
     arac = arac_bul(arac_id)
     if request.method == "POST":
@@ -138,6 +189,7 @@ def arac_duzenle(arac_id):
 
 # Silme yalnizca POST ile yapilir; bir baglantiya tiklamak veri silmemeli.
 @app.route('/araclar/<int:arac_id>/sil', methods=["POST"])
+@yetkili_gerekli
 def arac_sil(arac_id):
     arac_bul(arac_id)
     try:

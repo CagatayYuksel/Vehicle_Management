@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <title>Giriş</title>
+</head>
+<body>
+    <h1>Araç Filo Sistemi - Giriş</h1>
+    {% for mesaj in get_flashed_messages() %}
+        <p><strong>{{ mesaj }}</strong></p>
+    {% endfor %}
+    <form method="post">
+        <p>Kullanıcı adı: <input name="username" required autofocus></p>
+        <p>Şifre: <input type="password" name="password" required></p>
+        <button type="submit">Giriş yap</button>
+    </form>
+</body>
+</html>
