@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% set ad = musteri.company_name or (musteri.first_name ~ ' ' ~ musteri.last_name) %}
+{% block baslik %}{{ ad }} - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ ad }}</h1>
+    {% if session.yetkili %}
+    <div>
+        <a class="btn btn-outline-secondary" href="{{ url_for('musteri_duzenle', musteri_id=musteri.id) }}">Düzenle</a>
+        <form method="post" action="{{ url_for('musteri_sil', musteri_id=musteri.id) }}" class="d-inline"
+              onsubmit="return confirm('Bu müşteri ve adresleri silinsin mi?')">
+            <button type="submit" class="btn btn-outline-danger">Sil</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card card-body shadow-sm mb-4">
+    <div class="row g-2">
+        <div class="col-md-3"><b>Tür:</b> {{ 'Bireysel' if musteri.customer_type == 'INDIVIDUAL' else 'Kurumsal' }}</div>
+        <div class="col-md-3"><b>Telefon:</b> {{ musteri.phone }}</div>
+        <div class="col-md-4"><b>E-posta:</b> {{ musteri.email or '-' }}</div>
+        <div class="col-md-2"><b>Durum:</b> {{ 'Aktif' if musteri.status == 'ACTIVE' else 'Pasif' }}</div>
+        {% if musteri.tax_number %}<div class="col-md-4"><b>Vergi no:</b> {{ musteri.tax_number }}</div>{% endif %}
+    </div>
+</div>
+
+<h2 class="h5">Adresler</h2>
+<div class="card shadow-sm mb-3">
+    <ul class="list-group list-group-flush">
+        {% for a in adresler %}
+        <li class="list-group-item">
+            <b>{{ adres_turleri.get(a.address_type, a.address_type) }}:</b>
+            {{ a.address_line }}, {{ a.district or '' }} / {{ a.city }}
+            {% if a.is_default %}<span class="badge text-bg-primary">Varsayılan</span>{% endif %}
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">Kayıtlı adres yok.</li>
+        {% endfor %}
+    </ul>
+</div>
+
+{% if session.yetkili %}
+<form method="post" action="{{ url_for('adres_ekle', musteri_id=musteri.id) }}" class="row g-2 mb-4">
+    <div class="col-md-2">
+        <select class="form-select" name="address_type">
+            {% for kod, adi in adres_turleri.items() %}<option value="{{ kod }}">{{ adi }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2"><input class="form-control" name="city" placeholder="Şehir" required></div>
+    <div class="col-md-2"><input class="form-control" name="district" placeholder="İlçe"></div>
+    <div class="col-md-4"><input class="form-control" name="address_line" placeholder="Açık adres" required></div>
+    <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100">Adres ekle</button></div>
+</form>
+{% endif %}
+
+<h2 class="h5">Kiralama sözleşmeleri</h2>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>No</th><th>Plaka</th><th>Başlangıç</th><th>Bitiş</th><th class="text-end">Tutar</th><th>Durum</th></tr></thead>
+            <tbody>
+                {% for s in sozlesmeler %}
+                <tr>
+                    <td>{{ s.contract_number }}</td>
+                    <td>{{ s.plate }}</td>
+                    <td>{{ s.start_at.strftime('%d.%m.%Y') }}</td>
+                    <td>{{ s.end_at.strftime('%d.%m.%Y') }}</td>
+                    <td class="text-end">{{ s.total_amount }} ₺</td>
+                    <td>{{ s.status }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-muted">Sözleşme yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

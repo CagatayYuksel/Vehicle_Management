@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block baslik %}{{ baslik }} - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<h1 class="h3 mb-3">{{ baslik }}</h1>
+
+<form method="post" class="card card-body shadow-sm">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label">Müşteri türü</label>
+            <select class="form-select" name="customer_type">
+                <option value="INDIVIDUAL" {% if musteri.customer_type == 'INDIVIDUAL' %}selected{% endif %}>Bireysel</option>
+                <option value="CORPORATE" {% if musteri.customer_type == 'CORPORATE' %}selected{% endif %}>Kurumsal</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Ad (bireysel)</label>
+            <input class="form-control" name="first_name" value="{{ musteri.first_name or '' }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Soyad (bireysel)</label>
+            <input class="form-control" name="last_name" value="{{ musteri.last_name or '' }}">
+        </div>
+        <div class="col-md-8">
+            <label class="form-label">Firma adı (kurumsal)</label>
+            <input class="form-control" name="company_name" value="{{ musteri.company_name or '' }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Vergi numarası (kurumsal)</label>
+            <input class="form-control" name="tax_number" value="{{ musteri.tax_number or '' }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Telefon</label>
+            <input class="form-control" name="phone" required value="{{ musteri.phone or '' }}">
+        </div>
+        <div class="col-md-5">
+            <label class="form-label">E-posta</label>
+            <input class="form-control" type="email" name="email" value="{{ musteri.email or '' }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Durum</label>
+            <select class="form-select" name="status">
+                <option value="ACTIVE" {% if musteri.status != 'PASSIVE' %}selected{% endif %}>Aktif</option>
+                <option value="PASSIVE" {% if musteri.status == 'PASSIVE' %}selected{% endif %}>Pasif</option>
+            </select>
+        </div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a class="btn btn-link" href="{{ url_for('musteriler') }}">İptal</a>
+    </div>
+</form>
+{% endblock %}

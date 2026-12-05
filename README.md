@@ -16,6 +16,8 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 - Araç listesi (marka ve model bilgisi JOIN ile getirilir)
 - Plaka, marka veya modele göre arama
 - Araç ekleme, düzenleme ve silme (bağlı kaydı olan araç silinemez)
+- Müşteri listesi ve arama, bireysel/kurumsal müşteri ekleme, düzenleme ve silme
+- Müşteri detayında adresler (adres ekleme) ve kiralama sözleşmeleri
 
 ## Kurulum
 
@@ -43,7 +45,7 @@ Bağlantı ayarı `app.py` içindeki `baglan()` fonksiyonundadır (varsayılan: 
 | Dosya / klasör | Görevi |
 |---|---|
 | `app.py` | Flask uygulaması, sayfalar ve SQL sorguları |
-| `templates/` | HTML şablonları (giriş, araç listesi, araç formu) |
+| `templates/` | HTML şablonları (ortak düzen, giriş, araç ve müşteri sayfaları) |
 | `database/` | Şema, veri ve tablo açıklamaları |
 | `sifre_ayarla.py` | Kullanıcı şifresi belirleme |
 | `baglanti_test.py` | Veritabanı bağlantı denemesi |
@@ -58,11 +60,11 @@ Depodaki SQL dosyaları 16 tablo oluşturur. Tabloların açıklamaları: [datab
 |---|---|
 | 17–18.10.2026 | 16 tablolu veritabanı oluşturuldu, şema ve veri dosyaları yüklendi. Tabloların oluşturulması ve veri eklenmesi uzun süreceği için yapay zeka ile yapıldı. |
 | 23.11.2026 | `app.py` ile veritabanı bağlantısı yapıldı, önce araç sayısı sorgulanarak kontrol edildi. `araclar.html` ile araç bilgileri web sayfasında gösterildi (V1). |
-| 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Kodlamada yapay zeka desteği alındı. |
+| 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
 
 ## Planlananlar
 
-- Müşteri, rezervasyon ve kiralama sözleşmesi sayfaları
+- Rezervasyon ve kiralama sözleşmesi sayfaları
 - Bakım, masraf ve trafik cezası sayfaları
 - Raporlar ve arayüz tasarımı
 - Sigorta/kasko, evrak ve rota takibi için tablolar

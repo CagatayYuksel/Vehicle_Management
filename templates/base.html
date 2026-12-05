@@ -12,6 +12,10 @@
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('ana_sayfa') }}">Araç Filo Sistemi</a>
             {% if session.kullanici_id %}
+            <ul class="navbar-nav flex-row gap-3 me-auto">
+                <li class="nav-item"><a class="nav-link {% if request.endpoint.startswith('arac') %}active{% endif %}" href="{{ url_for('araclar') }}">Araçlar</a></li>
+                <li class="nav-item"><a class="nav-link {% if request.endpoint.startswith('musteri') %}active{% endif %}" href="{{ url_for('musteriler') }}">Müşteriler</a></li>
+            </ul>
             <form method="post" action="{{ url_for('cikis') }}" class="d-flex align-items-center gap-3">
                 <span class="navbar-text">
                     {{ session.kullanici_adi }}{% if not session.yetkili %} (salt okunur){% endif %}

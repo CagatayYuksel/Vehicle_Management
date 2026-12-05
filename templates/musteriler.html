@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block baslik %}Müşteriler - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Müşteriler <span class="badge text-bg-secondary">{{ musteriler|length }}</span></h1>
+    {% if session.yetkili %}
+    <a class="btn btn-primary" href="{{ url_for('musteri_ekle') }}">+ Yeni müşteri</a>
+    {% endif %}
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input class="form-control" name="q" value="{{ arama }}" placeholder="Ad soyad, firma veya telefon">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Ara</button>
+        <a class="btn btn-link" href="{{ url_for('musteriler') }}">Temizle</a>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Ad / Firma</th><th>Tür</th><th>Telefon</th><th>E-posta</th><th>Şehir</th><th>Sözleşme</th><th>Durum</th></tr>
+            </thead>
+            <tbody>
+                {% for m in musteriler %}
+                <tr>
+                    <td><a href="{{ url_for('musteri_detay', musteri_id=m.id) }}">{{ m.ad }}</a></td>
+                    <td>{{ 'Bireysel' if m.customer_type == 'INDIVIDUAL' else 'Kurumsal' }}</td>
+                    <td class="text-nowrap">{{ m.phone }}</td>
+                    <td>{{ m.email or '-' }}</td>
+                    <td>{{ m.sehir or '-' }}</td>
+                    <td>{{ m.sozlesme }}</td>
+                    <td><span class="badge text-bg-{{ 'success' if m.status == 'ACTIVE' else 'secondary' }}">{{ 'Aktif' if m.status == 'ACTIVE' else 'Pasif' }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Müşteri bulunamadı.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
