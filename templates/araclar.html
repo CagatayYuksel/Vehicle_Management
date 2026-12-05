@@ -6,9 +6,17 @@
 </head>
 <body>
     <h1>Araçlar</h1>
+    <form method="get">
+        <input name="q" value="{{ arama }}" placeholder="Plaka, marka veya model">
+        <button type="submit">Ara</button>
+        <a href="{{ url_for('araclar') }}">Temizle</a>
+    </form>
+    <p>{{ araclar|length }} araç bulundu.</p>
     <table border="1">
         <tr>
             <th>Plaka</th>
+            <th>Marka</th>
+            <th>Model</th>
             <th>Yıl</th>
             <th>Yakıt Türü</th>
             <th>Günlük Fiyat</th>
@@ -17,6 +25,8 @@
         {% for a in araclar %}
         <tr>
             <td>{{ a.plate }}</td>
+            <td>{{ a.marka }}</td>
+            <td>{{ a.model }}</td>
             <td>{{ a.model_year }}</td>
             <td>{{ a.fuel_type }}</td>
             <td>{{ a.daily_price }}</td>
