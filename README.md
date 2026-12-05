@@ -1,8 +1,68 @@
 # Vehicle_Management
 
-Bu proje araç ve filo yönetim sistemi için kurulmuştur. Projede araçlar, sürücüler, bakımlar, cezalar, sigorta ve kaskolar, evrak işlemleri, ödeme bilgileri, kullanıcı kayıtları, izlenen rota gibi bilgiler takip edilecek ve bir web arayüzünde çalışacak şekilde hayata geçirilecektir.
+Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçlar, sürücüler, bakımlar, cezalar, sigorta ve kaskolar, evrak işlemleri, ödeme bilgileri, kullanıcı kayıtları ve izlenen rota gibi bilgilerin bir web arayüzünden takip edilmesidir. Bu hedeflerin bir kısmı henüz yapılmadı (aşağıdaki "Planlananlar" bölümüne bakın).
 
-## Vehicle_Management V1
-1) Araç filo yönetim sistemi için 16 tablodan oluşan database oluşturuldu.(16 tablonun hepsinin oluşturup içine veri eklemek zahmetli ve uzun süreceğinden dolayı yapay zeka ile yapılmıştır)
-2) app.py dosyası ile veri tabanı bağlantısı yapıldı en başta araç sayısı istenerek kontrol edildi
-3) araclar.html dosyası ile basit bir websitesi yapıldı ve araç bilgileri gösterildi
+## Kullanılan teknolojiler
+
+- **Veritabanı:** Microsoft SQL Server
+- **Backend:** Python, Flask
+- **Veritabanı bağlantısı:** pyodbc (ham SQL, ORM kullanılmadı)
+- **Arayüz:** HTML, Jinja2 şablonları
+
+## Şu anki özellikler
+
+- Kullanıcı girişi ve çıkışı (şifreler hash olarak saklanır)
+- Rol bazlı yetki: `is_staff` olan kullanıcılar ekleme, düzenleme ve silme yapabilir; diğerleri yalnızca görüntüler
+- Araç listesi (marka ve model bilgisi JOIN ile getirilir)
+- Plaka, marka veya modele göre arama
+- Araç ekleme, düzenleme ve silme (bağlı kaydı olan araç silinemez)
+
+## Kurulum
+
+Gerekenler: SQL Server, "ODBC Driver 18 for SQL Server", Python 3.
+
+1. SSMS'te önce `database/Vehicle_management_schema.sql`, sonra `database/Vehicle_management_data__.sql` dosyasını çalıştırın.
+2. Python paketlerini kurun:
+   ```
+   pip install flask pyodbc
+   ```
+3. Giriş yapacağınız kullanıcının şifresini belirleyin (örnek kullanıcılar: `admin_demo`, `operator_demo`, `accounting_demo`):
+   ```
+   python sifre_ayarla.py
+   ```
+4. Uygulamayı başlatın:
+   ```
+   python app.py
+   ```
+5. Tarayıcıda http://127.0.0.1:5000 adresini açın.
+
+Bağlantı ayarı `app.py` içindeki `baglan()` fonksiyonundadır (varsayılan: `localhost`, Windows kimlik doğrulaması).
+
+## Dosya yapısı
+
+| Dosya / klasör | Görevi |
+|---|---|
+| `app.py` | Flask uygulaması, sayfalar ve SQL sorguları |
+| `templates/` | HTML şablonları (giriş, araç listesi, araç formu) |
+| `database/` | Şema, veri ve tablo açıklamaları |
+| `sifre_ayarla.py` | Kullanıcı şifresi belirleme |
+| `baglanti_test.py` | Veritabanı bağlantı denemesi |
+
+## Veritabanı
+
+Depodaki SQL dosyaları 16 tablo oluşturur. Tabloların açıklamaları: [database/README.md](database/README.md).
+
+## İlerleme günlüğü
+
+| Tarih | Yapılanlar |
+|---|---|
+| 17–18.10.2026 | 16 tablolu veritabanı oluşturuldu, şema ve veri dosyaları yüklendi. Tabloların oluşturulması ve veri eklenmesi uzun süreceği için yapay zeka ile yapıldı. |
+| 23.11.2026 | `app.py` ile veritabanı bağlantısı yapıldı, önce araç sayısı sorgulanarak kontrol edildi. `araclar.html` ile araç bilgileri web sayfasında gösterildi (V1). |
+| 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Kodlamada yapay zeka desteği alındı. |
+
+## Planlananlar
+
+- Müşteri, rezervasyon ve kiralama sözleşmesi sayfaları
+- Bakım, masraf ve trafik cezası sayfaları
+- Raporlar ve arayüz tasarımı
+- Sigorta/kasko, evrak ve rota takibi için tablolar
