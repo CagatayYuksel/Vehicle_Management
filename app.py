@@ -1,6 +1,5 @@
 from flask import Flask, render_template
 import pyodbc
-from sympy import true
 
 app = Flask(__name__)
 
