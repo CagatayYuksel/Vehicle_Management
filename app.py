@@ -137,6 +137,22 @@ def para(tutar):
     return f"{tutar:,.2f}".translate(str.maketrans(",.", ".,")) + " ₺"
 
 
+# Aylik gelir (sozlesmeler) ve maliyet (bakim + masraf); ozet grafigi ve raporlar kullanir
+AYLIK_SQL = """
+    SELECT ay, SUM(gelir) AS gelir, SUM(maliyet) AS maliyet FROM (
+        SELECT FORMAT(start_at, 'yyyy-MM') AS ay, total_amount AS gelir, 0 AS maliyet
+        FROM RentalContracts WHERE ? = 0 OR YEAR(start_at) = ?
+        UNION ALL
+        SELECT FORMAT(maintenance_date, 'yyyy-MM'), 0, total_cost
+        FROM MaintenanceRecords WHERE ? = 0 OR YEAR(maintenance_date) = ?
+        UNION ALL
+        SELECT FORMAT(expense_date, 'yyyy-MM'), 0, amount
+        FROM VehicleExpenses WHERE ? = 0 OR YEAR(expense_date) = ?) AS hareket
+    GROUP BY ay
+    ORDER BY ay DESC
+"""
+
+
 @app.route('/')
 def ana_sayfa():
     """Ozet sayfasi: filonun bugunku durumu ve ilgilenilmesi gereken isler."""
@@ -181,7 +197,10 @@ def ana_sayfa():
         WHERE f.payment_status <> 'PAID'
         ORDER BY f.payment_deadline
     """)
+    # Grafik icin kaydi olan son 6 ay, eskiden yeniye (0 = tum yillar)
+    aylik = sorgula(AYLIK_SQL, (0,) * 6)[:6][::-1]
     return render_template("ozet.html", arac_durumu=arac_durumu, kiradakiler=kiradakiler,
+                           aylik=aylik, en_buyuk=max([1] + [max(a.gelir, a.maliyet) for a in aylik]),
                            rezervasyonlar=rezervasyon_listesi, bakimlar=bakim_listesi, cezalar=ceza_listesi,
                            ceza_toplam=sum(c.kalan for c in ceza_listesi),
                            belgeler=sorgula(BITEN_BELGE_SQL), belge_turleri={**SIGORTA_TURLERI, **EVRAK_TURLERI},
@@ -1079,19 +1098,7 @@ def raporlar():
         ORDER BY net DESC, v.plate
     """, (yil,) * 6)
 
-    aylik = sorgula("""
-        SELECT ay, SUM(gelir) AS gelir, SUM(maliyet) AS maliyet FROM (
-            SELECT FORMAT(start_at, 'yyyy-MM') AS ay, total_amount AS gelir, 0 AS maliyet
-            FROM RentalContracts WHERE ? = 0 OR YEAR(start_at) = ?
-            UNION ALL
-            SELECT FORMAT(maintenance_date, 'yyyy-MM'), 0, total_cost
-            FROM MaintenanceRecords WHERE ? = 0 OR YEAR(maintenance_date) = ?
-            UNION ALL
-            SELECT FORMAT(expense_date, 'yyyy-MM'), 0, amount
-            FROM VehicleExpenses WHERE ? = 0 OR YEAR(expense_date) = ?) AS hareket
-        GROUP BY ay
-        ORDER BY ay DESC
-    """, (yil,) * 6)
+    aylik = sorgula(AYLIK_SQL, (yil,) * 6)
 
     kategoriler = sorgula("""
         SELECT k.name, COUNT(s.id) AS kiralama, ISNULL(SUM(s.total_amount), 0) AS gelir

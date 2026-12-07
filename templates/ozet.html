@@ -6,25 +6,65 @@
     <span class="text-muted">{{ bugun.strftime('%d.%m.%Y') }}</span>
 </div>
 
-{% set filo = [
-    ('Müsait', arac_durumu.get('AVAILABLE', 0), 'filo-musait', url_for('araclar')),
-    ('Kirada', arac_durumu.get('RENTED', 0), 'filo-kirada', url_for('sozlesmeler', durum='ACTIVE')),
-    ('Bakımda', arac_durumu.get('MAINTENANCE', 0), 'filo-bakimda', url_for('araclar'))] %}
+{% set musait = arac_durumu.get('AVAILABLE', 0) %}
+{% set kirada = arac_durumu.get('RENTED', 0) %}
+{% set bakimda = arac_durumu.get('MAINTENANCE', 0) %}
 {% set toplam_arac = arac_durumu.values()|sum %}
-<section class="card card-body mb-3" aria-labelledby="filo-baslik">
-    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-        <h2 class="h6 mb-0" id="filo-baslik">Filo durumu, {{ toplam_arac }} araç</h2>
-        <a href="{{ url_for('bakimlar', yaklasan=1) }}"><i class="bi bi-wrench me-1" aria-hidden="true"></i>{{ bakimlar|length }} bakım yaklaşıyor veya gecikti</a>
+{# Halka dilimlerinin bittigi yuzdeler #}
+{% set d1 = musait * 100 / (toplam_arac or 1) %}
+{% set d2 = d1 + kirada * 100 / (toplam_arac or 1) %}
+<div class="row g-3 mb-3">
+    <div class="col-xl-5">
+        <section class="card card-body h-100" aria-labelledby="filo-baslik">
+            <h2 class="h6 mb-3" id="filo-baslik">Filo durumu</h2>
+            <div class="halka-alani">
+                <div class="halka" aria-hidden="true" style="background: conic-gradient(var(--olumlu) 0 {{ d1 }}%, var(--uyari) {{ d1 }}% {{ d2 }}%, var(--hata) {{ d2 }}% 100%)">
+                    <div><strong>{{ toplam_arac }}</strong><span>araç</span></div>
+                </div>
+                <ul class="filo-aciklama">
+                    {% for ad, sayi, renk, adres in [('Müsait', musait, 'olumlu', url_for('araclar')),
+                                                     ('Kirada', kirada, 'uyari', url_for('sozlesmeler', durum='ACTIVE')),
+                                                     ('Bakımda', bakimda, 'hata', url_for('araclar'))] %}
+                    <li><a href="{{ adres }}"><span class="nokta" style="background: var(--{{ renk }})" aria-hidden="true"></span>{{ ad }}<span class="sayi">{{ sayi }}</span></a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <a class="mt-3 small" href="{{ url_for('bakimlar', yaklasan=1) }}"><i class="bi bi-wrench me-1" aria-hidden="true"></i>{{ bakimlar|length }} bakım yaklaşıyor veya gecikti</a>
+        </section>
     </div>
-    <div class="filo-cubuk" aria-hidden="true">
-        {% for ad, sayi, renk, adres in filo if sayi %}<span class="{{ renk }}" style="flex: {{ sayi }}"></span>{% endfor %}
+    <div class="col-xl-7">
+        <section class="card card-body h-100" aria-labelledby="aylik-baslik">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <h2 class="h6 mb-0" id="aylik-baslik">Aylık gelir ve maliyet, kayıtlı son {{ aylik|length }} ay</h2>
+                <div class="gosterge"><span class="gelir">Kira geliri</span><span class="maliyet">Bakım ve masraf</span></div>
+            </div>
+            {% if aylik %}<div class="small text-muted mt-1">En uzun sütun: {{ en_buyuk|para }}</div>{% endif %}
+            {% if aylik %}
+            <div class="grafik">
+                {% for a in aylik %}
+                <div class="ay" tabindex="0" aria-label="{{ a.ay }}: gelir {{ a.gelir|para }}, maliyet {{ a.maliyet|para }}">
+                    <span class="sutun gelir" style="height: {{ (a.gelir / en_buyuk * 100)|round(1) }}%"></span>
+                    <span class="sutun maliyet" style="height: {{ (a.maliyet / en_buyuk * 100)|round(1) }}%"></span>
+                    <span class="ipucu" aria-hidden="true">Gelir {{ a.gelir|para }}<br>Maliyet {{ a.maliyet|para }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="ay-adlari" aria-hidden="true">
+                {% for a in aylik %}<span>{{ a.ay[5:] }}/{{ a.ay[2:4] }}</span>{% endfor %}
+            </div>
+            <details>
+                <summary>Rakamları tablo olarak göster</summary>
+                <table class="table table-sm mb-0 mt-2">
+                    <thead><tr><th>Ay</th><th class="text-end">Gelir</th><th class="text-end">Maliyet</th></tr></thead>
+                    <tbody>{% for a in aylik %}<tr><td>{{ a.ay }}</td><td class="text-end">{{ a.gelir|para }}</td><td class="text-end">{{ a.maliyet|para }}</td></tr>{% endfor %}</tbody>
+                </table>
+            </details>
+            {% else %}
+            <p class="text-muted mb-0 mt-3">Henüz gelir veya maliyet kaydı yok.</p>
+            {% endif %}
+        </section>
     </div>
-    <div class="filo-aciklama">
-        {% for ad, sayi, renk, adres in filo %}
-        <a href="{{ adres }}"><span class="nokta {{ renk }}" aria-hidden="true"></span><span class="sayi">{{ sayi }}</span><span class="ad">{{ ad }}</span></a>
-        {% endfor %}
-    </div>
-</section>
+</div>
 
 <div class="row g-3">
     <div class="col-xl-6">
