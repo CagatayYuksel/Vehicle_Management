@@ -16,8 +16,8 @@
             <div class="col-md-4"><strong>Sürücü:</strong> {{ c.surucu or '-' }}</div>
             <div class="col-md-4"><strong>Sözleşme:</strong> {{ c.contract_number or '-' }}</div>
             <div class="col-md-4"><strong>İtiraz:</strong> {{ itirazlar[c.objection_status] }}</div>
-            <div class="col-md-4"><strong>Tutar:</strong> {{ c.amount }} ₺</div>
-            <div class="col-md-4"><strong>Kalan:</strong> {{ kalan }} ₺</div>
+            <div class="col-md-4"><strong>Tutar:</strong> {{ (c.amount)|para }}</div>
+            <div class="col-md-4"><strong>Kalan:</strong> {{ (kalan)|para }}</div>
         </div>
         {% if session.yetkili %}
         <form method="post" action="{{ url_for('ceza_itiraz', ceza_id=c.id) }}" class="d-flex gap-2 mt-3" style="max-width: 20rem">
@@ -42,7 +42,7 @@
                 <td>{{ o.payment_date.strftime('%d.%m.%Y') }}</td>
                 <td>{{ yontemler[o.payment_method] }}</td>
                 <td>{{ o.transaction_reference or '-' }}</td>
-                <td class="text-end">{{ o.amount }} ₺</td>
+                <td class="text-end">{{ (o.amount)|para }}</td>
             </tr>
             {% else %}
             <tr><td colspan="4" class="text-center text-muted py-4">Ödeme kaydı yok.</td></tr>

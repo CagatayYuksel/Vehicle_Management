@@ -15,7 +15,7 @@
         </select>
     </div>
     <div class="col-auto"><button class="btn btn-outline-primary">Listele</button></div>
-    <div class="col text-end"><strong>Toplam:</strong> {{ toplam }} ₺</div>
+    <div class="col text-end"><strong>Toplam:</strong> {{ (toplam)|para }}</div>
 </form>
 
 <div class="card shadow-sm">
@@ -32,7 +32,7 @@
                     <td>{{ m.expense_type }}</td>
                     <td>{{ m.invoice_number or '-' }}</td>
                     <td>{{ m.description or '-' }}</td>
-                    <td class="text-end text-nowrap">{{ m.amount }} ₺</td>
+                    <td class="text-end text-nowrap">{{ (m.amount)|para }}</td>
                 </tr>
                 {% else %}
                 <tr><td colspan="6" class="text-center text-muted py-4">Masraf kaydı yok.</td></tr>

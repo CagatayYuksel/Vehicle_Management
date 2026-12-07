@@ -13,7 +13,7 @@
         <label class="form-check-label" for="yaklasan">Yalnızca yaklaşan ve geciken bakımlar</label>
     </div>
     <div class="col-auto"><button class="btn btn-outline-primary">Listele</button></div>
-    <div class="col text-end"><strong>Toplam maliyet:</strong> {{ toplam }} ₺</div>
+    <div class="col text-end"><strong>Toplam maliyet:</strong> {{ (toplam)|para }}</div>
 </form>
 
 <div class="card shadow-sm">
@@ -30,9 +30,9 @@
                     <td class="text-nowrap">{{ k.plate }}</td>
                     <td>{{ k.tur }}</td>
                     <td class="text-end">{{ k.km_at_service }}</td>
-                    <td class="text-end text-nowrap">{{ k.labor_cost }} ₺</td>
-                    <td class="text-end text-nowrap">{{ k.parts_cost }} ₺</td>
-                    <td class="text-end text-nowrap">{{ k.total_cost }} ₺</td>
+                    <td class="text-end text-nowrap">{{ (k.labor_cost)|para }}</td>
+                    <td class="text-end text-nowrap">{{ (k.parts_cost)|para }}</td>
+                    <td class="text-end text-nowrap">{{ (k.total_cost)|para }}</td>
                     <td>
                         {{ k.next_maintenance_date.strftime('%d.%m.%Y') if k.next_maintenance_date else '-' }}
                         {% if k.next_maintenance_km %}<br><small class="{{ 'text-danger' if k.current_km >= k.next_maintenance_km else 'text-muted' }}">{{ k.next_maintenance_km }} km (güncel {{ k.current_km }})</small>{% endif %}

@@ -15,7 +15,7 @@
         </select>
     </div>
     <div class="col-auto"><button class="btn btn-outline-primary">Listele</button></div>
-    <div class="col text-end"><strong>Ödenmemiş toplam:</strong> {{ toplam }} ₺</div>
+    <div class="col text-end"><strong>Ödenmemiş toplam:</strong> {{ (toplam)|para }}</div>
 </form>
 
 <div class="card shadow-sm">
@@ -33,8 +33,8 @@
                     <td>{{ c.fine_type }}</td>
                     <td>{{ c.surucu or '-' }}</td>
                     <td class="text-nowrap">{{ c.contract_number or '-' }}</td>
-                    <td class="text-end text-nowrap">{{ c.amount }} ₺</td>
-                    <td class="text-end text-nowrap">{{ c.kalan }} ₺</td>
+                    <td class="text-end text-nowrap">{{ (c.amount)|para }}</td>
+                    <td class="text-end text-nowrap">{{ (c.kalan)|para }}</td>
                     <td><span class="badge text-bg-{{ durumlar[c.payment_status][1] }}">{{ durumlar[c.payment_status][0] }}</span></td>
                 </tr>
                 {% else %}

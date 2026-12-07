@@ -13,9 +13,9 @@
             <div class="col-md-4"><strong>Müşteri:</strong> {{ s.musteri }}</div>
             <div class="col-md-4"><strong>Plaka:</strong> {{ s.plate }}</div>
             <div class="col-md-4"><strong>Tarih:</strong> {{ s.start_at.strftime('%d.%m.%Y') }} - {{ s.end_at.strftime('%d.%m.%Y') }}</div>
-            <div class="col-md-4"><strong>Kira tutarı:</strong> {{ s.total_amount }} ₺</div>
-            <div class="col-md-4"><strong>Kalan kira borcu:</strong> {{ kalan.RENTAL }} ₺</div>
-            <div class="col-md-4"><strong>Elde tutulan depozito:</strong> {{ kalan.REFUND }} ₺ (anlaşılan {{ s.deposit_amount }} ₺)</div>
+            <div class="col-md-4"><strong>Kira tutarı:</strong> {{ (s.total_amount)|para }}</div>
+            <div class="col-md-4"><strong>Kalan kira borcu:</strong> {{ (kalan.RENTAL)|para }}</div>
+            <div class="col-md-4"><strong>Elde tutulan depozito:</strong> {{ (kalan.REFUND)|para }} (anlaşılan {{ (s.deposit_amount)|para }})</div>
         </div>
     </div>
 </div>
@@ -34,7 +34,7 @@
                     <td>{{ turler[o.payment_type] }}</td>
                     <td>{{ yontemler[o.payment_method] }}</td>
                     <td>{{ o.transaction_reference or '-' }}</td>
-                    <td class="text-end text-nowrap">{{ o.amount }} ₺</td>
+                    <td class="text-end text-nowrap">{{ (o.amount)|para }}</td>
                 </tr>
                 {% else %}
                 <tr><td colspan="5" class="text-center text-muted py-4">Ödeme kaydı yok.</td></tr>

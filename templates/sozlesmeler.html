@@ -28,7 +28,7 @@
                     <td>{{ s.start_at.strftime('%d.%m.%Y') }}</td>
                     <td>{{ s.end_at.strftime('%d.%m.%Y') }}</td>
                     <td>{{ s.actual_return_at.strftime('%d.%m.%Y') if s.actual_return_at else '-' }}</td>
-                    <td class="text-end text-nowrap">{{ s.total_amount }} ₺</td>
+                    <td class="text-end text-nowrap">{{ (s.total_amount)|para }}</td>
                     <td><span class="badge text-bg-{{ durumlar[s.status][1] }}">{{ durumlar[s.status][0] }}</span></td>
                     {% if session.yetkili %}
                     <td>

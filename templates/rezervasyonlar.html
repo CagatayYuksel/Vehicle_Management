@@ -32,7 +32,7 @@
                     <td class="text-nowrap">{{ r.plate or '-' }}</td>
                     <td>{{ r.pickup_at.strftime('%d.%m.%Y') }}</td>
                     <td>{{ r.return_at.strftime('%d.%m.%Y') }}</td>
-                    <td class="text-end text-nowrap">{{ r.estimated_total }} ₺</td>
+                    <td class="text-end text-nowrap">{{ (r.estimated_total)|para }}</td>
                     <td><span class="badge text-bg-{{ durumlar[r.status][1] }}">{{ durumlar[r.status][0] }}</span></td>
                 </tr>
                 {% else %}

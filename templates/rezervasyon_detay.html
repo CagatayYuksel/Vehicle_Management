@@ -10,7 +10,7 @@
         <div class="col-md-4"><b>Araç:</b> {{ r.plate or 'Atanmadı' }}</div>
         <div class="col-md-4"><b>Alış:</b> {{ r.pickup_at.strftime('%d.%m.%Y %H:%M') }}, {{ r.alis_yeri or '-' }}</div>
         <div class="col-md-4"><b>İade:</b> {{ r.return_at.strftime('%d.%m.%Y %H:%M') }}, {{ r.iade_yeri or '-' }}</div>
-        <div class="col-md-4"><b>Tahmini tutar:</b> {{ r.estimated_total }} ₺</div>
+        <div class="col-md-4"><b>Tahmini tutar:</b> {{ (r.estimated_total)|para }}</div>
     </div>
 </div>
 
@@ -24,7 +24,7 @@
         <div class="col-md-6">
             <select class="form-select" name="vehicle_id" required>
                 {% for a in secenekler %}
-                <option value="{{ a.id }}">{{ a.plate }}, {{ a.marka }} {{ a.model }}, {{ a.daily_price }} ₺/gün</option>
+                <option value="{{ a.id }}">{{ a.plate }}, {{ a.marka }} {{ a.model }}, {{ (a.daily_price)|para }}/gün</option>
                 {% else %}
                 <option value="">Müsait araç yok</option>
                 {% endfor %}

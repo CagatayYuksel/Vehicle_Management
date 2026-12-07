@@ -7,7 +7,7 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 - **Veritabanı:** Microsoft SQL Server
 - **Backend:** Python, Flask
 - **Veritabanı bağlantısı:** pyodbc (ham SQL, ORM kullanılmadı)
-- **Arayüz:** HTML, Jinja2 şablonları, Bootstrap 5 (CDN üzerinden, internet gerekir)
+- **Arayüz:** HTML, Jinja2 şablonları, Bootstrap 5 ve Bootstrap Icons (CDN üzerinden, internet gerekir)
 
 ## Şu anki özellikler
 
@@ -26,6 +26,8 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 - Araç masrafları: ekleme, plaka ve türe göre süzme, toplam tutar
 - Trafik cezaları: ceza tarihindeki sözleşme ve sürücüyle otomatik eşleşme, parçalı ödeme, itiraz durumu
 - Raporlar: yıla göre gelir ve maliyet, araç kârlılığı, kategori ve müşteri özetleri, aylık grafik
+- Özet sayfası: araç durumları, kiradaki araçlar, açık rezervasyonlar, ödenmemiş cezalar, sıradaki bakımlar
+- Sol menülü, telefonda da kullanılabilen arayüz
 
 ## Kurulum
 
@@ -53,7 +55,8 @@ Bağlantı ayarı `app.py` içindeki `baglan()` fonksiyonundadır (varsayılan: 
 | Dosya / klasör | Görevi |
 |---|---|
 | `app.py` | Flask uygulaması, sayfalar ve SQL sorguları |
-| `templates/` | HTML şablonları (ortak düzen, giriş, araç, müşteri, rezervasyon, sözleşme, bakım, masraf, ceza ve rapor sayfaları) |
+| `templates/` | HTML şablonları (ortak düzen, giriş, araç, müşteri, rezervasyon, sözleşme, bakım, masraf, ceza, rapor ve özet sayfaları) |
+| `static/stil.css` | Arayüz stili |
 | `database/` | Şema, veri ve tablo açıklamaları |
 | `sifre_ayarla.py` | Kullanıcı şifresi belirleme |
 | `baglanti_test.py` | Veritabanı bağlantı denemesi |
@@ -69,9 +72,8 @@ Depodaki SQL dosyaları 17 tablo oluşturur. Tabloların açıklamaları: [datab
 | 17–18.10.2026 | 16 tablolu veritabanı oluşturuldu, şema ve veri dosyaları yüklendi. Tabloların oluşturulması ve veri eklenmesi uzun süreceği için yapay zeka ile yapıldı. |
 | 23.11.2026 | `app.py` ile veritabanı bağlantısı yapıldı, önce araç sayısı sorgulanarak kontrol edildi. `araclar.html` ile araç bilgileri web sayfasında gösterildi (V1). |
 | 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
-| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Bakım, masraf ve trafik cezası sayfaları eklendi. Ceza kayıtlarının araç, sürücü ve tarihleri bağlı sözleşmelerle uyumlu hale getirildi. Raporlar sayfası eklendi. Rezervasyon kategorileri atanan araçla uyumlu hale getirildi. Yapay zeka desteği alındı. |
+| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Bakım, masraf ve trafik cezası sayfaları eklendi. Ceza kayıtlarının araç, sürücü ve tarihleri bağlı sözleşmelerle uyumlu hale getirildi. Raporlar sayfası eklendi. Rezervasyon kategorileri atanan araçla uyumlu hale getirildi. Arayüz sol menülü tasarıma geçirildi ve özet sayfası eklendi. Yapay zeka desteği alındı. |
 
 ## Planlananlar
 
-- Arayüz tasarımı
 - Sigorta/kasko, evrak ve rota takibi için tablolar

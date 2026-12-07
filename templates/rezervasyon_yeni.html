@@ -60,8 +60,8 @@
                     <td>{{ a.marka }} {{ a.model }}</td>
                     <td>{{ a.model_year }}</td>
                     <td>{{ a.fuel_type }} / {{ a.transmission }}</td>
-                    <td class="text-end">{{ a.daily_price }} ₺</td>
-                    <td class="text-end">{{ a.daily_price * gun }} ₺</td>
+                    <td class="text-end">{{ (a.daily_price)|para }}</td>
+                    <td class="text-end">{{ (a.daily_price * gun)|para }}</td>
                 </tr>
                 {% else %}
                 <tr><td colspan="7" class="text-center text-muted py-4">Bu tarihlerde müsait araç yok.</td></tr>

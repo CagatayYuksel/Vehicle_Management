@@ -46,7 +46,7 @@
                     <td>{{ a.model }}</td>
                     <td>{{ a.model_year }}</td>
                     <td>{{ a.fuel_type }}</td>
-                    <td class="text-end text-nowrap">{{ a.daily_price }} ₺</td>
+                    <td class="text-end text-nowrap">{{ (a.daily_price)|para }}</td>
                     <td><span class="badge text-bg-{{ durum[1] }}">{{ durum[0] }}</span></td>
                     {% if session.yetkili %}
                     <td class="text-end text-nowrap">

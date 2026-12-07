@@ -120,7 +120,7 @@ def giris():
             session["kullanici_id"] = kullanici.id
             session["kullanici_adi"] = kullanici.username
             session["yetkili"] = bool(kullanici.is_staff)
-            return redirect(url_for("araclar"))
+            return redirect(url_for("ana_sayfa"))
         flash("Kullanıcı adı veya şifre hatalı.")
     return render_template("giris.html")
 
@@ -131,9 +131,60 @@ def cikis():
     return redirect(url_for("giris"))
 
 
+@app.template_filter("para")
+def para(tutar):
+    """1234567.5 -> 1.234.567,50 TL (Turkce yazim)."""
+    return f"{tutar:,.2f}".translate(str.maketrans(",.", ".,")) + " ₺"
+
+
 @app.route('/')
 def ana_sayfa():
-    return redirect(url_for("araclar"))
+    """Ozet sayfasi: filonun bugunku durumu ve ilgilenilmesi gereken isler."""
+    arac_durumu = {r.status: r.adet for r in
+                   sorgula("SELECT status, COUNT(*) AS adet FROM Vehicles GROUP BY status")}
+    kiradakiler = sorgula("""
+        SELECT s.id, s.contract_number, v.plate, s.end_at,
+               COALESCE(c.company_name, c.first_name + ' ' + c.last_name) AS musteri,
+               CASE WHEN s.end_at < SYSDATETIME() THEN 1 ELSE 0 END AS gecikti
+        FROM RentalContracts s
+        JOIN Vehicles v ON v.id = s.vehicle_id
+        JOIN Customers c ON c.id = s.customer_id
+        WHERE s.status = 'ACTIVE'
+        ORDER BY s.end_at
+    """)
+    rezervasyon_listesi = sorgula("""
+        SELECT TOP 5 r.id, r.reservation_number, r.pickup_at, r.status,
+               COALESCE(c.company_name, c.first_name + ' ' + c.last_name) AS musteri
+        FROM Reservations r
+        JOIN Customers c ON c.id = r.customer_id
+        WHERE r.status IN ('PENDING', 'CONFIRMED')
+        ORDER BY r.pickup_at
+    """)
+    # Her arac ve bakim turu icin son kayda bakilir
+    bakim_listesi = sorgula("""
+        SELECT v.plate, t.name AS tur, k.next_maintenance_date, k.next_maintenance_km, v.current_km
+        FROM MaintenanceRecords k
+        JOIN Vehicles v ON v.id = k.vehicle_id
+        JOIN MaintenanceTypes t ON t.id = k.maintenance_type_id
+        WHERE (k.next_maintenance_date <= DATEADD(DAY, 30, CAST(SYSDATETIME() AS DATE))
+               OR k.next_maintenance_km <= v.current_km + 1000)
+          AND NOT EXISTS (SELECT 1 FROM MaintenanceRecords y
+                          WHERE y.vehicle_id = k.vehicle_id AND y.maintenance_type_id = k.maintenance_type_id
+                            AND y.maintenance_date > k.maintenance_date)
+        ORDER BY k.next_maintenance_date
+    """)
+    ceza_listesi = sorgula("""
+        SELECT f.id, v.plate, f.fine_type, f.payment_deadline,
+               f.amount - ISNULL((SELECT SUM(p.amount) FROM FinePayments p WHERE p.fine_id = f.id), 0) AS kalan
+        FROM TrafficFines f
+        JOIN Vehicles v ON v.id = f.vehicle_id
+        WHERE f.payment_status <> 'PAID'
+        ORDER BY f.payment_deadline
+    """)
+    return render_template("ozet.html", arac_durumu=arac_durumu, kiradakiler=kiradakiler,
+                           rezervasyonlar=rezervasyon_listesi, bakimlar=bakim_listesi, cezalar=ceza_listesi,
+                           ceza_toplam=sum(c.kalan for c in ceza_listesi),
+                           durumlar=REZERVASYON_DURUMLARI, bugun=date.today())
 
 
 @app.route('/araclar')
@@ -266,14 +317,15 @@ def musteri_detay(musteri_id):
     adresler = sorgula("SELECT * FROM CustomerAddresses WHERE customer_id = ? ORDER BY is_default DESC, id",
                        (musteri_id,))
     sozlesmeler = sorgula("""
-        SELECT r.contract_number, v.plate, r.start_at, r.end_at, r.total_amount, r.status
+        SELECT r.id, r.contract_number, v.plate, r.start_at, r.end_at, r.total_amount, r.status
         FROM RentalContracts r
         JOIN Vehicles v ON v.id = r.vehicle_id
         WHERE r.customer_id = ?
         ORDER BY r.start_at DESC
     """, (musteri_id,))
     return render_template("musteri_detay.html", musteri=musteri, adresler=adresler,
-                           sozlesmeler=sozlesmeler, adres_turleri=ADRES_TURLERI)
+                           sozlesmeler=sozlesmeler, adres_turleri=ADRES_TURLERI,
+                           durumlar=SOZLESME_DURUMLARI)
 
 
 @app.route('/musteriler/yeni', methods=["GET", "POST"])
@@ -684,7 +736,7 @@ def odeme_ekle(sozlesme_id):
             if tur == "REFUND" and s.status == "ACTIVE":
                 raise ValueError("Depozito, araç iade alınmadan geri verilemez.")
             if tutar > kalan[tur]:
-                raise ValueError(f"{ODEME_TURLERI[tur]} için en fazla {kalan[tur]} ₺ girilebilir.")
+                raise ValueError(f"{ODEME_TURLERI[tur]} için en fazla {para(kalan[tur])} girilebilir.")
             cursor.execute("""
                 INSERT INTO RentalPayments (contract_id, payment_type, amount, payment_date,
                                             payment_method, transaction_reference)
@@ -729,7 +781,7 @@ def sozlesme_iade(sozlesme_id):
     except pyodbc.Error:
         flash("İade kaydedilemedi.")
         return geri
-    flash(f"{s.contract_number} iade alındı. Toplam tutar: {toplam} ₺")
+    flash(f"{s.contract_number} iade alındı. Toplam tutar: {para(toplam)}")
     return geri
 
 
@@ -969,7 +1021,7 @@ def ceza_odeme_ekle(ceza_id):
             cursor.execute("SELECT ISNULL(SUM(amount), 0) FROM FinePayments WHERE fine_id = ?", (ceza_id,))
             kalan = ceza.amount - cursor.fetchone()[0]
             if tutar > kalan:
-                raise ValueError(f"En fazla {kalan} ₺ ödenebilir.")
+                raise ValueError(f"En fazla {para(kalan)} ödenebilir.")
             cursor.execute("INSERT INTO FinePayments (fine_id, amount, payment_date, payment_method, "
                            "transaction_reference) VALUES (?, ?, CAST(SYSDATETIME() AS DATE), ?, ?)",
                            (ceza_id, tutar, yontem,

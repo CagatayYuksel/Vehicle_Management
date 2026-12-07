@@ -1,0 +1,28 @@
+:root {
+    --menu-genislik: 15rem;
+    --menu-zemin: #111827;
+}
+
+body { background: #f3f4f6; }
+
+/* Sol menu: genis ekranda sabit, dar ekranda acilir panel */
+/* !important: Bootstrap offcanvas-md genis ekranda zemini seffaf yapar */
+.yan-menu { background-color: var(--menu-zemin) !important; color: #d1d5db; --bs-offcanvas-width: var(--menu-genislik); }
+.yan-menu .marka { color: #fff; font-weight: 600; text-decoration: none; }
+.yan-menu .nav-link { color: #d1d5db; border-radius: .5rem; display: flex; gap: .75rem; align-items: center; }
+.yan-menu .nav-link:hover { background: #1f2937; color: #fff; }
+.yan-menu .nav-link.active { background: var(--bs-primary); color: #fff; }
+
+@media (min-width: 768px) {
+    .yan-menu { position: fixed; inset: 0 auto 0 0; width: var(--menu-genislik); overflow-y: auto; }
+    .icerik { margin-left: var(--menu-genislik); }
+}
+
+.card { border-radius: .75rem; }
+.table > thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #6b7280; }
+
+/* Ozet sayfasindaki sayi kartlari */
+.sayi-kart { text-decoration: none; color: inherit; display: block; height: 100%; }
+.sayi-kart:hover { box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .12) !important; }
+.sayi-kart .sayi { font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.sayi-kart i { font-size: 1.8rem; opacity: .8; }
