@@ -27,7 +27,7 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 
 Gerekenler: SQL Server, "ODBC Driver 18 for SQL Server", Python 3.
 
-1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql` ve `database/RentalPayments.sql` dosyalarını çalıştırın.
+1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql`, `database/RentalPayments.sql` ve `database/veri_duzeltme.sql` dosyalarını çalıştırın.
 2. Python paketlerini kurun:
    ```
    pip install flask pyodbc
@@ -65,7 +65,7 @@ Depodaki SQL dosyaları 17 tablo oluşturur. Tabloların açıklamaları: [datab
 | 17–18.10.2026 | 16 tablolu veritabanı oluşturuldu, şema ve veri dosyaları yüklendi. Tabloların oluşturulması ve veri eklenmesi uzun süreceği için yapay zeka ile yapıldı. |
 | 23.11.2026 | `app.py` ile veritabanı bağlantısı yapıldı, önce araç sayısı sorgulanarak kontrol edildi. `araclar.html` ile araç bilgileri web sayfasında gösterildi (V1). |
 | 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
-| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Yapay zeka desteği alındı. |
+| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Yapay zeka desteği alındı. |
 
 ## Planlananlar
 
