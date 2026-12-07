@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block baslik %}{{ s.contract_number }} - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ s.contract_number }}
+        <span class="badge text-bg-{{ durum[1] }}">{{ durum[0] }}</span></h1>
+    <a class="btn btn-outline-secondary" href="{{ url_for('sozlesmeler') }}">Listeye dön</a>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-4"><strong>Müşteri:</strong> {{ s.musteri }}</div>
+            <div class="col-md-4"><strong>Plaka:</strong> {{ s.plate }}</div>
+            <div class="col-md-4"><strong>Tarih:</strong> {{ s.start_at.strftime('%d.%m.%Y') }} - {{ s.end_at.strftime('%d.%m.%Y') }}</div>
+            <div class="col-md-4"><strong>Kira tutarı:</strong> {{ s.total_amount }} ₺</div>
+            <div class="col-md-4"><strong>Kalan kira borcu:</strong> {{ kalan.RENTAL }} ₺</div>
+            <div class="col-md-4"><strong>Elde tutulan depozito:</strong> {{ kalan.REFUND }} ₺ (anlaşılan {{ s.deposit_amount }} ₺)</div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5">Ödemeler</h2>
+<div class="card shadow-sm mb-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Tarih</th><th>Tür</th><th>Yöntem</th><th>Referans</th><th class="text-end">Tutar</th></tr>
+            </thead>
+            <tbody>
+                {% for o in odemeler %}
+                <tr>
+                    <td>{{ o.payment_date.strftime('%d.%m.%Y') }}</td>
+                    <td>{{ turler[o.payment_type] }}</td>
+                    <td>{{ yontemler[o.payment_method] }}</td>
+                    <td>{{ o.transaction_reference or '-' }}</td>
+                    <td class="text-end text-nowrap">{{ o.amount }} ₺</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Ödeme kaydı yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if session.yetkili %}
+<h2 class="h5">Ödeme ekle</h2>
+<form method="post" action="{{ url_for('odeme_ekle', sozlesme_id=s.id) }}" class="row g-2">
+    <div class="col-md-3">
+        <select class="form-select" name="payment_type" required>
+            {% for kod, ad in turler.items() %}<option value="{{ kod }}">{{ ad }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <input class="form-control" type="number" step="0.01" min="0.01" name="amount" placeholder="Tutar" required>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" name="payment_method" required>
+            {% for kod, ad in yontemler.items() %}<option value="{{ kod }}">{{ ad }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <input class="form-control" name="transaction_reference" maxlength="100" placeholder="Referans (isteğe bağlı)">
+    </div>
+    <div class="col-md-1">
+        <button type="submit" class="btn btn-primary w-100">Ekle</button>
+    </div>
+</form>
+{% endif %}
+{% endblock %}

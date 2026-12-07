@@ -3,6 +3,7 @@ import os
 import secrets
 from contextlib import contextmanager
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, flash, abort, session
@@ -624,6 +625,79 @@ def sozlesmeler():
     """, (durum, durum))
     return render_template("sozlesmeler.html", sozlesmeler=satirlar, durum=durum,
                            durumlar=SOZLESME_DURUMLARI)
+
+
+# ---------- Kira odemeleri ----------
+ODEME_TURLERI = {"DEPOSIT": "Depozito", "RENTAL": "Kira", "REFUND": "Depozito iadesi"}
+ODEME_YONTEMLERI = {"CASH": "Nakit", "CREDIT_CARD": "Kredi kartı", "BANK_TRANSFER": "Havale/EFT"}
+
+
+def odeme_kalanlari(sozlesme, odemeler):
+    """Her odeme turu icin en fazla ne kadar girilebilecegini hesaplar."""
+    toplam = {tur: sum(o.amount for o in odemeler if o.payment_type == tur) for tur in ODEME_TURLERI}
+    return {
+        "DEPOSIT": sozlesme.deposit_amount - toplam["DEPOSIT"],   # alinacak depozito
+        "RENTAL": sozlesme.total_amount - toplam["RENTAL"],       # kalan kira borcu
+        "REFUND": toplam["DEPOSIT"] - toplam["REFUND"],           # elde tutulan depozito
+    }
+
+
+@app.route('/sozlesmeler/<int:sozlesme_id>')
+def sozlesme_detay(sozlesme_id):
+    satirlar = sorgula("""
+        SELECT s.*, v.plate, COALESCE(c.company_name, c.first_name + ' ' + c.last_name) AS musteri
+        FROM RentalContracts s
+        JOIN Vehicles v ON v.id = s.vehicle_id
+        JOIN Customers c ON c.id = s.customer_id
+        WHERE s.id = ?
+    """, (sozlesme_id,))
+    if not satirlar:
+        abort(404)
+    s = satirlar[0]
+    odemeler = sorgula("SELECT * FROM RentalPayments WHERE contract_id = ? ORDER BY payment_date, id",
+                       (sozlesme_id,))
+    return render_template("sozlesme_detay.html", s=s, odemeler=odemeler, kalan=odeme_kalanlari(s, odemeler),
+                           durum=SOZLESME_DURUMLARI[s.status], turler=ODEME_TURLERI,
+                           yontemler=ODEME_YONTEMLERI)
+
+
+@app.route('/sozlesmeler/<int:sozlesme_id>/odeme', methods=["POST"])
+@yetkili_gerekli
+def odeme_ekle(sozlesme_id):
+    f = request.form
+    tur, yontem = f.get("payment_type"), f.get("payment_method")
+    try:
+        tutar = Decimal(f.get("amount", ""))
+        if tur not in ODEME_TURLERI or yontem not in ODEME_YONTEMLERI:
+            raise ValueError("Ödeme türü ve yöntemi seçilmelidir.")
+        if not tutar.is_finite() or tutar <= 0 or tutar != tutar.quantize(Decimal("0.01")):
+            raise ValueError("Tutar sıfırdan büyük ve en fazla iki ondalıklı olmalı.")
+        with islem() as cursor:
+            # Sozlesme satiri kilitlenir: ayni anda girilen iki odeme siniri asamaz
+            cursor.execute("SELECT * FROM RentalContracts WITH (UPDLOCK) WHERE id = ?", (sozlesme_id,))
+            s = cursor.fetchone()
+            if not s:
+                abort(404)
+            cursor.execute("SELECT payment_type, amount FROM RentalPayments WHERE contract_id = ?",
+                           (sozlesme_id,))
+            kalan = odeme_kalanlari(s, cursor.fetchall())
+            if tur == "REFUND" and s.status == "ACTIVE":
+                raise ValueError("Depozito, araç iade alınmadan geri verilemez.")
+            if tutar > kalan[tur]:
+                raise ValueError(f"{ODEME_TURLERI[tur]} için en fazla {kalan[tur]} ₺ girilebilir.")
+            cursor.execute("""
+                INSERT INTO RentalPayments (contract_id, payment_type, amount, payment_date,
+                                            payment_method, transaction_reference)
+                VALUES (?, ?, ?, CAST(SYSDATETIME() AS DATE), ?, ?)
+            """, (sozlesme_id, tur, tutar, yontem, f.get("transaction_reference", "").strip()[:100] or None))
+        flash("Ödeme kaydedildi.")
+    except InvalidOperation:
+        flash("Geçerli bir tutar girin.")
+    except ValueError as hata:
+        flash(str(hata))
+    except pyodbc.Error:
+        flash("Ödeme kaydedilemedi.")
+    return redirect(url_for("sozlesme_detay", sozlesme_id=sozlesme_id))
 
 
 @app.route('/sozlesmeler/<int:sozlesme_id>/iade', methods=["POST"])

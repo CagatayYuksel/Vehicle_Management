@@ -21,12 +21,13 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 - Rezervasyon: müsait araç arama (çakışan sözleşme ve rezervasyon kontrolü), oluşturma, onay, iptal
 - Teslim: onaylı rezervasyondan sözleşme ve sürücü kaydı (transaction)
 - İade: km kontrolü, geç iadede ek gün ücreti, aracın tekrar müsait olması
+- Sözleşme detayında kira, depozito ve depozito iadesi ödemeleri (kalan borçtan fazlası girilemez)
 
 ## Kurulum
 
 Gerekenler: SQL Server, "ODBC Driver 18 for SQL Server", Python 3.
 
-1. SSMS'te önce `database/Vehicle_management_schema.sql`, sonra `database/Vehicle_management_data__.sql` dosyasını çalıştırın.
+1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql` ve `database/RentalPayments.sql` dosyalarını çalıştırın.
 2. Python paketlerini kurun:
    ```
    pip install flask pyodbc
@@ -55,7 +56,7 @@ Bağlantı ayarı `app.py` içindeki `baglan()` fonksiyonundadır (varsayılan: 
 
 ## Veritabanı
 
-Depodaki SQL dosyaları 16 tablo oluşturur. Tabloların açıklamaları: [database/README.md](database/README.md).
+Depodaki SQL dosyaları 17 tablo oluşturur. Tabloların açıklamaları: [database/README.md](database/README.md).
 
 ## İlerleme günlüğü
 
@@ -64,11 +65,10 @@ Depodaki SQL dosyaları 16 tablo oluşturur. Tabloların açıklamaları: [datab
 | 17–18.10.2026 | 16 tablolu veritabanı oluşturuldu, şema ve veri dosyaları yüklendi. Tabloların oluşturulması ve veri eklenmesi uzun süreceği için yapay zeka ile yapıldı. |
 | 23.11.2026 | `app.py` ile veritabanı bağlantısı yapıldı, önce araç sayısı sorgulanarak kontrol edildi. `araclar.html` ile araç bilgileri web sayfasında gösterildi (V1). |
 | 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
-| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Yapay zeka desteği alındı. |
+| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Yapay zeka desteği alındı. |
 
 ## Planlananlar
 
-- Kira ödemelerinin kaydı
 - Bakım, masraf ve trafik cezası sayfaları
 - Raporlar ve arayüz tasarımı
 - Sigorta/kasko, evrak ve rota takibi için tablolar

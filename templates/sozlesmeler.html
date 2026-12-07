@@ -22,7 +22,7 @@
             <tbody>
                 {% for s in sozlesmeler %}
                 <tr>
-                    <td class="text-nowrap">{{ s.contract_number }}</td>
+                    <td class="text-nowrap"><a href="{{ url_for('sozlesme_detay', sozlesme_id=s.id) }}">{{ s.contract_number }}</a></td>
                     <td class="text-nowrap">{{ s.plate }}</td>
                     <td>{{ s.musteri }}</td>
                     <td>{{ s.start_at.strftime('%d.%m.%Y') }}</td>
