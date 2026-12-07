@@ -60,5 +60,11 @@ WHERE f.vehicle_id <> s.vehicle_id
 -- 6) Sozlesmesi olmayan cezada surucu bilinemez
 UPDATE dbo.TrafficFines SET driver_id = NULL WHERE contract_id IS NULL AND driver_id IS NOT NULL;
 
+-- 7) Araci atanmis rezervasyonun kategorisi o aracin kategorisidir
+UPDATE r SET vehicle_category_id = v.category_id
+FROM dbo.Reservations r
+JOIN dbo.Vehicles v ON v.id = r.vehicle_id
+WHERE r.vehicle_category_id <> v.category_id;
+
 COMMIT TRANSACTION;
 GO
