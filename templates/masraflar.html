@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block baslik %}Masraflar - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Araç masrafları <span class="badge text-bg-secondary">{{ masraflar|length }}</span></h1>
+    {% if session.yetkili %}<a class="btn btn-primary" href="{{ url_for('masraf_ekle') }}">+ Yeni masraf</a>{% endif %}
+</div>
+
+<form method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-md-3">
+        <select class="form-select" name="tur">
+            <option value="">Tüm türler</option>
+            {% for t in turler %}<option {% if tur == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-primary">Listele</button></div>
+    <div class="col text-end"><strong>Toplam:</strong> {{ toplam }} ₺</div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Tarih</th><th>Plaka</th><th>Tür</th><th>Fatura no</th><th>Açıklama</th><th class="text-end">Tutar</th></tr>
+            </thead>
+            <tbody>
+                {% for m in masraflar %}
+                <tr>
+                    <td>{{ m.expense_date.strftime('%d.%m.%Y') }}</td>
+                    <td class="text-nowrap">{{ m.plate }}</td>
+                    <td>{{ m.expense_type }}</td>
+                    <td>{{ m.invoice_number or '-' }}</td>
+                    <td>{{ m.description or '-' }}</td>
+                    <td class="text-end text-nowrap">{{ m.amount }} ₺</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Masraf kaydı yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

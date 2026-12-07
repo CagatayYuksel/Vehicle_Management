@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block baslik %}Trafik cezası - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ c.plate }} - {{ c.fine_type }}
+        <span class="badge text-bg-{{ durum[1] }}">{{ durum[0] }}</span></h1>
+    <a class="btn btn-outline-secondary" href="{{ url_for('cezalar') }}">Listeye dön</a>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-4"><strong>Ceza no:</strong> {{ c.fine_number or '-' }}</div>
+            <div class="col-md-4"><strong>Ceza tarihi:</strong> {{ c.fine_date.strftime('%d.%m.%Y') }}</div>
+            <div class="col-md-4"><strong>Son ödeme:</strong> {{ c.payment_deadline.strftime('%d.%m.%Y') if c.payment_deadline else '-' }}</div>
+            <div class="col-md-4"><strong>Sürücü:</strong> {{ c.surucu or '-' }}</div>
+            <div class="col-md-4"><strong>Sözleşme:</strong> {{ c.contract_number or '-' }}</div>
+            <div class="col-md-4"><strong>İtiraz:</strong> {{ itirazlar[c.objection_status] }}</div>
+            <div class="col-md-4"><strong>Tutar:</strong> {{ c.amount }} ₺</div>
+            <div class="col-md-4"><strong>Kalan:</strong> {{ kalan }} ₺</div>
+        </div>
+        {% if session.yetkili %}
+        <form method="post" action="{{ url_for('ceza_itiraz', ceza_id=c.id) }}" class="d-flex gap-2 mt-3" style="max-width: 20rem">
+            <select class="form-select form-select-sm" name="objection_status">
+                {% for kod, ad in itirazlar.items() %}<option value="{{ kod }}" {% if c.objection_status == kod %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-sm btn-outline-primary text-nowrap">İtirazı güncelle</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<h2 class="h5">Ödemeler</h2>
+<div class="card shadow-sm mb-3">
+    <table class="table align-middle mb-0">
+        <thead class="table-light">
+            <tr><th>Tarih</th><th>Yöntem</th><th>Referans</th><th class="text-end">Tutar</th></tr>
+        </thead>
+        <tbody>
+            {% for o in odemeler %}
+            <tr>
+                <td>{{ o.payment_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ yontemler[o.payment_method] }}</td>
+                <td>{{ o.transaction_reference or '-' }}</td>
+                <td class="text-end">{{ o.amount }} ₺</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">Ödeme kaydı yok.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if session.yetkili and kalan > 0 %}
+<h2 class="h5">Ödeme ekle</h2>
+<form method="post" action="{{ url_for('ceza_odeme_ekle', ceza_id=c.id) }}" class="row g-2">
+    <div class="col-md-3"><input class="form-control" type="number" step="0.01" min="0.01" max="{{ kalan }}" name="amount" value="{{ kalan }}" required></div>
+    <div class="col-md-3">
+        <select class="form-select" name="payment_method" required>
+            {% for kod, ad in yontemler.items() %}<option value="{{ kod }}">{{ ad }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4"><input class="form-control" name="transaction_reference" maxlength="100" placeholder="Referans (isteğe bağlı)"></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Ekle</button></div>
+</form>
+{% endif %}
+{% endblock %}

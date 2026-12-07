@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block baslik %}Bakımlar - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Bakımlar <span class="badge text-bg-secondary">{{ bakimlar|length }}</span></h1>
+    {% if session.yetkili %}<a class="btn btn-primary" href="{{ url_for('bakim_ekle') }}">+ Yeni bakım</a>{% endif %}
+</div>
+
+<form method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-auto form-check">
+        <input class="form-check-input" type="checkbox" name="yaklasan" value="1" id="yaklasan" {% if yaklasan %}checked{% endif %}>
+        <label class="form-check-label" for="yaklasan">Yalnızca yaklaşan ve geciken bakımlar</label>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-primary">Listele</button></div>
+    <div class="col text-end"><strong>Toplam maliyet:</strong> {{ toplam }} ₺</div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Tarih</th><th>Plaka</th><th>Bakım türü</th><th class="text-end">Km</th><th class="text-end">İşçilik</th>
+                    <th class="text-end">Parça</th><th class="text-end">Toplam</th><th>Sonraki bakım</th></tr>
+            </thead>
+            <tbody>
+                {% for k in bakimlar %}
+                <tr>
+                    <td>{{ k.maintenance_date.strftime('%d.%m.%Y') }}</td>
+                    <td class="text-nowrap">{{ k.plate }}</td>
+                    <td>{{ k.tur }}</td>
+                    <td class="text-end">{{ k.km_at_service }}</td>
+                    <td class="text-end text-nowrap">{{ k.labor_cost }} ₺</td>
+                    <td class="text-end text-nowrap">{{ k.parts_cost }} ₺</td>
+                    <td class="text-end text-nowrap">{{ k.total_cost }} ₺</td>
+                    <td>
+                        {{ k.next_maintenance_date.strftime('%d.%m.%Y') if k.next_maintenance_date else '-' }}
+                        {% if k.next_maintenance_km %}<br><small class="{{ 'text-danger' if k.current_km >= k.next_maintenance_km else 'text-muted' }}">{{ k.next_maintenance_km }} km (güncel {{ k.current_km }})</small>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">Bakım kaydı yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

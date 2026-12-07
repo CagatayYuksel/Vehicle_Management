@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block baslik %}Yeni ceza - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<h1 class="h3 mb-3">Yeni trafik cezası</h1>
+<form method="post" class="card card-body shadow-sm">
+    <div class="row g-3">
+        <div class="col-md-4"><label class="form-label">Araç</label>
+            <select class="form-select" name="vehicle_id" required>
+                <option value="">Seçin...</option>
+                {% for a in araclar %}<option value="{{ a.id }}" {% if f.vehicle_id == a.id|string %}selected{% endif %}>{{ a.plate }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-4"><label class="form-label">Ceza tarihi</label>
+            <input class="form-control" type="date" name="fine_date" max="{{ bugun }}" value="{{ f.fine_date or bugun }}" required></div>
+        <div class="col-md-4"><label class="form-label">Ceza türü</label>
+            <select class="form-select" name="fine_type" required>
+                {% for t in turler %}<option {% if f.fine_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-4"><label class="form-label">Tutar (₺)</label>
+            <input class="form-control" type="number" min="0.01" step="0.01" name="amount" value="{{ f.amount or '' }}" required></div>
+        <div class="col-md-4"><label class="form-label">Ceza no</label>
+            <input class="form-control" name="fine_number" maxlength="40" value="{{ f.fine_number or '' }}"></div>
+    </div>
+    <p class="text-muted small mt-3 mb-2">O tarihte aracı kiralayan sözleşme ve sürücü otomatik bulunur. Son ödeme tarihi 15 gün sonrasıdır.</p>
+    <div><button class="btn btn-primary">Kaydet</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('cezalar') }}">Vazgeç</a></div>
+</form>
+{% endblock %}

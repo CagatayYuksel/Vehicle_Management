@@ -2,7 +2,7 @@ import math
 import os
 import secrets
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 
@@ -731,6 +731,267 @@ def sozlesme_iade(sozlesme_id):
         return geri
     flash(f"{s.contract_number} iade alındı. Toplam tutar: {toplam} ₺")
     return geri
+
+
+# ---------- Bakim, masraf ve trafik cezasi ----------
+MASRAF_TURLERI = ["HGS/OGS", "Lastik", "Muayene", "Otopark", "Sigorta", "Temizlik", "Yakıt", "Yıkama"]
+CEZA_TURLERI = ["Emniyet kemeri", "Hız ihlali", "Kırmızı ışık", "Park ihlali"]
+CEZA_ODEME_DURUMLARI = {"UNPAID": ("Ödenmedi", "danger"), "PARTIAL": ("Kısmi", "warning"),
+                        "PAID": ("Ödendi", "success")}
+ITIRAZ_DURUMLARI = {"NONE": "Yok", "PENDING": "İnceleniyor", "ACCEPTED": "Kabul", "REJECTED": "Red"}
+
+
+def para_oku(alan, sifir_olabilir=False):
+    """Formdaki tutari Decimal olarak okur; gecersizse ValueError verir."""
+    try:
+        tutar = Decimal(request.form.get(alan, "").strip())
+        gecerli = (tutar.is_finite() and tutar == tutar.quantize(Decimal("0.01"))
+                   and (tutar >= 0 if sifir_olabilir else tutar > 0) and tutar < 10_000_000)
+    except InvalidOperation:
+        gecerli = False
+    if not gecerli:
+        raise ValueError("Tutar alanlarını kontrol edin.")
+    return tutar
+
+
+def tarih_oku(alan):
+    """Formdaki tarihi okur; bos veya gelecekte olamaz."""
+    try:
+        gun = datetime.strptime(request.form.get(alan, ""), "%Y-%m-%d").date()
+    except ValueError:
+        raise ValueError("Tarih girin.")
+    if gun > date.today():
+        raise ValueError("Tarih gelecekte olamaz.")
+    return gun
+
+
+def arac_secenekleri():
+    return sorgula("SELECT id, plate, current_km FROM Vehicles ORDER BY plate")
+
+
+@app.route('/bakimlar')
+def bakimlar():
+    arama = request.args.get("q", "").strip()
+    yaklasan = request.args.get("yaklasan") == "1"
+    # Yaklasan: aracin o turdeki SON bakimina gore tarihi 30 gun, km'si 1000 icinde kalanlar (gecmisler dahil)
+    satirlar = sorgula("""
+        SELECT k.*, v.plate, v.current_km, t.name AS tur
+        FROM MaintenanceRecords k
+        JOIN Vehicles v ON v.id = k.vehicle_id
+        JOIN MaintenanceTypes t ON t.id = k.maintenance_type_id
+        WHERE v.plate LIKE ?
+          AND (? = 0 OR (
+                (k.next_maintenance_date <= DATEADD(DAY, 30, CAST(SYSDATETIME() AS DATE))
+                 OR k.next_maintenance_km <= v.current_km + 1000)
+                AND NOT EXISTS (SELECT 1 FROM MaintenanceRecords y
+                                WHERE y.vehicle_id = k.vehicle_id
+                                  AND y.maintenance_type_id = k.maintenance_type_id
+                                  AND y.maintenance_date > k.maintenance_date)))
+        ORDER BY k.maintenance_date DESC, k.id DESC
+    """, (f"%{arama}%", int(yaklasan)))
+    return render_template("bakimlar.html", bakimlar=satirlar, arama=arama, yaklasan=yaklasan,
+                           toplam=sum(k.total_cost for k in satirlar))
+
+
+@app.route('/bakimlar/yeni', methods=["GET", "POST"])
+@yetkili_gerekli
+def bakim_ekle():
+    if request.method == "POST":
+        f = request.form
+        try:
+            gun = tarih_oku("maintenance_date")
+            km = int(f["km_at_service"])
+            if km < 0:
+                raise ValueError("Km negatif olamaz.")
+            degerler = (gun, km, f.get("description", "").strip()[:1000] or None,
+                        para_oku("labor_cost", True), para_oku("parts_cost", True),
+                        f.get("invoice_number", "").strip()[:50] or None)
+            # Sonraki bakim tarihi ve km'si, bakim turunun araligindan hesaplanir
+            calistir("""
+                INSERT INTO MaintenanceRecords (vehicle_id, maintenance_type_id, maintenance_date,
+                    km_at_service, description, labor_cost, parts_cost, invoice_number,
+                    next_maintenance_date, next_maintenance_km)
+                SELECT ?, t.id, ?, ?, ?, ?, ?, ?,
+                       DATEADD(MONTH, t.default_interval_months, CAST(? AS DATE)),
+                       ? + t.default_interval_km
+                FROM MaintenanceTypes t WHERE t.id = ?
+            """, (int(f["vehicle_id"]),) + degerler + (gun, km, int(f["maintenance_type_id"])))
+            flash("Bakım kaydı eklendi.")
+            return redirect(url_for("bakimlar"))
+        except ValueError as hata:
+            flash(str(hata))
+        except (KeyError, pyodbc.Error):
+            flash("Bakım kaydedilemedi. Alanları kontrol edin.")
+    return render_template("bakim_form.html", f=request.form, araclar=arac_secenekleri(),
+                           turler=sorgula("SELECT id, name FROM MaintenanceTypes WHERE is_active = 1 ORDER BY name"),
+                           bugun=date.today().isoformat())
+
+
+@app.route('/masraflar')
+def masraflar():
+    arama = request.args.get("q", "").strip()
+    tur = request.args.get("tur", "")
+    satirlar = sorgula("""
+        SELECT m.*, v.plate
+        FROM VehicleExpenses m
+        JOIN Vehicles v ON v.id = m.vehicle_id
+        WHERE v.plate LIKE ? AND (? = '' OR m.expense_type = ?)
+        ORDER BY m.expense_date DESC, m.id DESC
+    """, (f"%{arama}%", tur, tur))
+    return render_template("masraflar.html", masraflar=satirlar, arama=arama, tur=tur, turler=MASRAF_TURLERI,
+                           toplam=sum(m.amount for m in satirlar))
+
+
+@app.route('/masraflar/yeni', methods=["GET", "POST"])
+@yetkili_gerekli
+def masraf_ekle():
+    if request.method == "POST":
+        f = request.form
+        try:
+            if f.get("expense_type") not in MASRAF_TURLERI:
+                raise ValueError("Masraf türü seçin.")
+            calistir("""
+                INSERT INTO VehicleExpenses (vehicle_id, expense_type, expense_date, amount,
+                                             invoice_number, description)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (int(f["vehicle_id"]), f["expense_type"], tarih_oku("expense_date"), para_oku("amount"),
+                  f.get("invoice_number", "").strip()[:50] or None,
+                  f.get("description", "").strip()[:1000] or None))
+            flash("Masraf eklendi.")
+            return redirect(url_for("masraflar"))
+        except ValueError as hata:
+            flash(str(hata))
+        except (KeyError, pyodbc.Error):
+            flash("Masraf kaydedilemedi. Alanları kontrol edin.")
+    return render_template("masraf_form.html", f=request.form, araclar=arac_secenekleri(),
+                           turler=MASRAF_TURLERI, bugun=date.today().isoformat())
+
+
+@app.route('/cezalar')
+def cezalar():
+    arama = request.args.get("q", "").strip()
+    durum = request.args.get("durum", "")
+    satirlar = sorgula("""
+        SELECT f.*, v.plate, s.contract_number,
+               COALESCE(c.company_name, c.first_name + ' ' + c.last_name) AS surucu,
+               f.amount - ISNULL((SELECT SUM(p.amount) FROM FinePayments p WHERE p.fine_id = f.id), 0) AS kalan
+        FROM TrafficFines f
+        JOIN Vehicles v ON v.id = f.vehicle_id
+        LEFT JOIN RentalContracts s ON s.id = f.contract_id
+        LEFT JOIN RentalContractDrivers d ON d.id = f.driver_id
+        LEFT JOIN Customers c ON c.id = d.customer_id
+        WHERE v.plate LIKE ? AND (? = '' OR f.payment_status = ?)
+        ORDER BY f.fine_date DESC, f.id DESC
+    """, (f"%{arama}%", durum, durum))
+    return render_template("cezalar.html", cezalar=satirlar, arama=arama, durum=durum,
+                           durumlar=CEZA_ODEME_DURUMLARI, toplam=sum(c.kalan for c in satirlar))
+
+
+@app.route('/cezalar/yeni', methods=["GET", "POST"])
+@yetkili_gerekli
+def ceza_ekle():
+    if request.method == "POST":
+        f = request.form
+        try:
+            if f.get("fine_type") not in CEZA_TURLERI:
+                raise ValueError("Ceza türü seçin.")
+            gun = tarih_oku("fine_date")
+            arac_id = int(f["vehicle_id"])
+            tutar = para_oku("amount")
+            with islem() as cursor:
+                # Ceza tarihinde araci kiralamis olan sozlesme ve asil surucu otomatik bulunur
+                cursor.execute("""
+                    SELECT TOP 1 s.id AS sozlesme_id, d.id AS surucu_id, s.contract_number
+                    FROM RentalContracts s
+                    LEFT JOIN RentalContractDrivers d ON d.contract_id = s.id AND d.is_primary_driver = 1
+                    WHERE s.vehicle_id = ? AND CAST(s.start_at AS DATE) <= ?
+                      AND (CAST(s.actual_return_at AS DATE) >= ? OR (s.actual_return_at IS NULL AND s.status = 'ACTIVE'))
+                    ORDER BY s.start_at DESC
+                """, (arac_id, gun, gun))
+                eslesen = cursor.fetchone()
+                cursor.execute("""
+                    SET NOCOUNT ON;
+                    INSERT INTO TrafficFines (vehicle_id, driver_id, contract_id, fine_number, fine_date,
+                        notification_date, fine_type, amount, payment_deadline, payment_status, objection_status)
+                    VALUES (?, ?, ?, ?, ?, CAST(SYSDATETIME() AS DATE), ?, ?,
+                            DATEADD(DAY, 15, CAST(SYSDATETIME() AS DATE)), 'UNPAID', 'NONE');
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);
+                """, (arac_id, eslesen.surucu_id if eslesen else None, eslesen.sozlesme_id if eslesen else None,
+                      f.get("fine_number", "").strip()[:40] or None, gun, f["fine_type"], tutar))
+                ceza_id = cursor.fetchone()[0]
+            flash(f"Ceza kaydedildi, {eslesen.contract_number} sözleşmesiyle eşleşti." if eslesen
+                  else "Ceza kaydedildi. O tarihte araç kirada değildi.")
+            return redirect(url_for("ceza_detay", ceza_id=ceza_id))
+        except ValueError as hata:
+            flash(str(hata))
+        except (KeyError, pyodbc.Error):
+            flash("Ceza kaydedilemedi. Alanları kontrol edin.")
+    return render_template("ceza_form.html", f=request.form, araclar=arac_secenekleri(),
+                           turler=CEZA_TURLERI, bugun=date.today().isoformat())
+
+
+@app.route('/cezalar/<int:ceza_id>')
+def ceza_detay(ceza_id):
+    satirlar = sorgula("""
+        SELECT f.*, v.plate, s.contract_number,
+               COALESCE(c.company_name, c.first_name + ' ' + c.last_name) AS surucu
+        FROM TrafficFines f
+        JOIN Vehicles v ON v.id = f.vehicle_id
+        LEFT JOIN RentalContracts s ON s.id = f.contract_id
+        LEFT JOIN RentalContractDrivers d ON d.id = f.driver_id
+        LEFT JOIN Customers c ON c.id = d.customer_id
+        WHERE f.id = ?
+    """, (ceza_id,))
+    if not satirlar:
+        abort(404)
+    ceza = satirlar[0]
+    odemeler = sorgula("SELECT * FROM FinePayments WHERE fine_id = ? ORDER BY payment_date, id", (ceza_id,))
+    return render_template("ceza_detay.html", c=ceza, odemeler=odemeler,
+                           kalan=ceza.amount - sum(o.amount for o in odemeler),
+                           durum=CEZA_ODEME_DURUMLARI[ceza.payment_status],
+                           itirazlar=ITIRAZ_DURUMLARI, yontemler=ODEME_YONTEMLERI)
+
+
+@app.route('/cezalar/<int:ceza_id>/odeme', methods=["POST"])
+@yetkili_gerekli
+def ceza_odeme_ekle(ceza_id):
+    try:
+        yontem = request.form.get("payment_method")
+        if yontem not in ODEME_YONTEMLERI:
+            raise ValueError("Ödeme yöntemi seçin.")
+        tutar = para_oku("amount")
+        # Odeme kaydi ve cezanin durumu birlikte degisir; ceza satiri kilitlenir
+        with islem() as cursor:
+            cursor.execute("SELECT amount FROM TrafficFines WITH (UPDLOCK) WHERE id = ?", (ceza_id,))
+            ceza = cursor.fetchone()
+            if not ceza:
+                abort(404)
+            cursor.execute("SELECT ISNULL(SUM(amount), 0) FROM FinePayments WHERE fine_id = ?", (ceza_id,))
+            kalan = ceza.amount - cursor.fetchone()[0]
+            if tutar > kalan:
+                raise ValueError(f"En fazla {kalan} ₺ ödenebilir.")
+            cursor.execute("INSERT INTO FinePayments (fine_id, amount, payment_date, payment_method, "
+                           "transaction_reference) VALUES (?, ?, CAST(SYSDATETIME() AS DATE), ?, ?)",
+                           (ceza_id, tutar, yontem,
+                            request.form.get("transaction_reference", "").strip()[:100] or None))
+            cursor.execute("UPDATE TrafficFines SET payment_status = ? WHERE id = ?",
+                           ("PAID" if tutar == kalan else "PARTIAL", ceza_id))
+        flash("Ödeme kaydedildi.")
+    except ValueError as hata:
+        flash(str(hata))
+    except pyodbc.Error:
+        flash("Ödeme kaydedilemedi.")
+    return redirect(url_for("ceza_detay", ceza_id=ceza_id))
+
+
+@app.route('/cezalar/<int:ceza_id>/itiraz', methods=["POST"])
+@yetkili_gerekli
+def ceza_itiraz(ceza_id):
+    durum = request.form.get("objection_status")
+    if durum in ITIRAZ_DURUMLARI:
+        calistir("UPDATE TrafficFines SET objection_status = ? WHERE id = ?", (durum, ceza_id))
+        flash("İtiraz durumu güncellendi.")
+    return redirect(url_for("ceza_detay", ceza_id=ceza_id))
 
 
 if __name__ == '__main__':
