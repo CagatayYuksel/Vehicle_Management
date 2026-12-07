@@ -4,38 +4,38 @@
 <h1 class="h3 mb-3">Sigorta ve kasko <span class="badge text-bg-secondary">{{ kayitlar|length }}</span></h1>
 
 {% if session.yetkili %}
-<form method="post" class="card card-body shadow-sm mb-3">
+<form method="post" class="card card-body mb-3">
     <div class="row g-2">
-        <div class="col-md-3"><label class="form-label">Araç</label>
-            <select class="form-select" name="vehicle_id" required>
+        <div class="col-md-3"><label class="form-label" for="vehicle_id">Araç</label>
+            <select id="vehicle_id" class="form-select" name="vehicle_id" required>
                 <option value="">Seçin...</option>
                 {% for a in araclar %}<option value="{{ a.id }}" {% if f.vehicle_id == a.id|string %}selected{% endif %}>{{ a.plate }}</option>{% endfor %}
             </select></div>
-        <div class="col-md-3"><label class="form-label">Tür</label>
-            <select class="form-select" name="insurance_type" required>
+        <div class="col-md-3"><label class="form-label" for="insurance_type">Tür</label>
+            <select id="insurance_type" class="form-select" name="insurance_type" required>
                 {% for kod, ad in turler.items() %}<option value="{{ kod }}" {% if f.insurance_type == kod %}selected{% endif %}>{{ ad }}</option>{% endfor %}
             </select></div>
-        <div class="col-md-3"><label class="form-label">Sigorta şirketi</label>
-            <input class="form-control" name="company" maxlength="100" value="{{ f.company or '' }}" required></div>
-        <div class="col-md-3"><label class="form-label">Poliçe no</label>
-            <input class="form-control" name="policy_number" maxlength="50" value="{{ f.policy_number or '' }}" required></div>
-        <div class="col-md-3"><label class="form-label">Başlangıç</label>
-            <input class="form-control" type="date" name="start_date" value="{{ f.start_date or '' }}" required></div>
-        <div class="col-md-3"><label class="form-label">Bitiş</label>
-            <input class="form-control" type="date" name="end_date" value="{{ f.end_date or '' }}" required></div>
-        <div class="col-md-3"><label class="form-label">Prim (₺)</label>
-            <input class="form-control" type="number" min="0.01" step="0.01" name="premium" value="{{ f.premium or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label" for="company">Sigorta şirketi</label>
+            <input id="company" class="form-control" name="company" maxlength="100" value="{{ f.company or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label" for="policy_number">Poliçe no</label>
+            <input id="policy_number" class="form-control" name="policy_number" maxlength="50" value="{{ f.policy_number or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label" for="start_date">Başlangıç</label>
+            <input id="start_date" class="form-control" type="date" name="start_date" value="{{ f.start_date or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label" for="end_date">Bitiş</label>
+            <input id="end_date" class="form-control" type="date" name="end_date" value="{{ f.end_date or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label" for="premium">Prim (₺)</label>
+            <input id="premium" class="form-control" type="number" min="0.01" step="0.01" name="premium" value="{{ f.premium or '' }}" required></div>
         <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100">Poliçe ekle</button></div>
     </div>
 </form>
 {% endif %}
 
 <form method="get" class="row g-2 mb-3">
-    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara" aria-label="Plaka ara"></div>
     <div class="col-auto"><button class="btn btn-outline-primary">Ara</button></div>
 </form>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">

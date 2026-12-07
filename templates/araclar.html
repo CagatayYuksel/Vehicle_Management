@@ -10,7 +10,7 @@
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-6">
-        <input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka, marka veya model">
+        <input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka, marka veya model" aria-label="Plaka, marka veya model">
     </div>
     <div class="col-auto">
         <button type="submit" class="btn btn-outline-primary">Ara</button>
@@ -18,7 +18,7 @@
     </div>
 </form>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">

@@ -15,18 +15,18 @@
     {% endif %}
 </div>
 
-<div class="card card-body shadow-sm mb-4">
-    <div class="row g-2">
-        <div class="col-md-3"><b>Tür:</b> {{ 'Bireysel' if musteri.customer_type == 'INDIVIDUAL' else 'Kurumsal' }}</div>
-        <div class="col-md-3"><b>Telefon:</b> {{ musteri.phone }}</div>
-        <div class="col-md-4"><b>E-posta:</b> {{ musteri.email or '-' }}</div>
-        <div class="col-md-2"><b>Durum:</b> {{ 'Aktif' if musteri.status == 'ACTIVE' else 'Pasif' }}</div>
-        {% if musteri.tax_number %}<div class="col-md-4"><b>Vergi no:</b> {{ musteri.tax_number }}</div>{% endif %}
-    </div>
+<div class="card card-body mb-4">
+    <dl class="bilgi">
+        <div><dt>Tür</dt><dd>{{ 'Bireysel' if musteri.customer_type == 'INDIVIDUAL' else 'Kurumsal' }}</dd></div>
+        <div><dt>Telefon</dt><dd>{{ musteri.phone }}</dd></div>
+        <div><dt>E-posta</dt><dd>{{ musteri.email or '-' }}</dd></div>
+        <div><dt>Durum</dt><dd>{{ 'Aktif' if musteri.status == 'ACTIVE' else 'Pasif' }}</dd></div>
+        {% if musteri.tax_number %}<div><dt>Vergi no</dt><dd>{{ musteri.tax_number }}</dd></div>{% endif %}
+    </dl>
 </div>
 
 <h2 class="h5">Adresler</h2>
-<div class="card shadow-sm mb-3">
+<div class="card mb-3">
     <ul class="list-group list-group-flush">
         {% for a in adresler %}
         <li class="list-group-item">
@@ -43,19 +43,19 @@
 {% if session.yetkili %}
 <form method="post" action="{{ url_for('adres_ekle', musteri_id=musteri.id) }}" class="row g-2 mb-4">
     <div class="col-md-2">
-        <select class="form-select" name="address_type">
+        <select class="form-select" name="address_type" aria-label="Adres türü">
             {% for kod, adi in adres_turleri.items() %}<option value="{{ kod }}">{{ adi }}</option>{% endfor %}
         </select>
     </div>
-    <div class="col-md-2"><input class="form-control" name="city" placeholder="Şehir" required></div>
-    <div class="col-md-2"><input class="form-control" name="district" placeholder="İlçe"></div>
-    <div class="col-md-4"><input class="form-control" name="address_line" placeholder="Açık adres" required></div>
+    <div class="col-md-2"><input class="form-control" name="city" placeholder="Şehir" aria-label="Şehir" required></div>
+    <div class="col-md-2"><input class="form-control" name="district" placeholder="İlçe" aria-label="İlçe"></div>
+    <div class="col-md-4"><input class="form-control" name="address_line" placeholder="Açık adres" aria-label="Açık adres" required></div>
     <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100">Adres ekle</button></div>
 </form>
 {% endif %}
 
 <h2 class="h5">Kiralama sözleşmeleri</h2>
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-sm mb-0">
             <thead class="table-light"><tr><th>No</th><th>Plaka</th><th>Başlangıç</th><th>Bitiş</th><th class="text-end">Tutar</th><th>Durum</th></tr></thead>

@@ -4,24 +4,19 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Raporlar</h1>
     <form method="get">
-        <select class="form-select" name="yil" onchange="this.form.submit()">
+        <select class="form-select" name="yil" aria-label="Rapor yılı" onchange="this.form.submit()">
             <option value="0">Tüm yıllar</option>
             {% for y in yillar %}<option value="{{ y }}" {% if yil == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
         </select>
     </form>
 </div>
 
-<div class="row g-3 mb-4">
-    {% for baslik, deger, renk in [('Kira geliri', gelir, 'success'), ('Bakım ve masraf', maliyet, 'danger'),
-                                   ('Net', gelir - maliyet, 'primary'), ('Ödenmemiş ceza (tümü)', ceza_borcu, 'warning')] %}
-    <div class="col-6 col-md-3">
-        <div class="card shadow-sm border-{{ renk }}"><div class="card-body">
-            <div class="text-muted small">{{ baslik }}</div>
-            <div class="h5 mb-0">{{ (deger)|para }}</div>
-        </div></div>
-    </div>
+<dl class="toplamlar mb-3">
+    {% for baslik, deger, renk in [('Kira geliri', gelir, 'text-success'), ('Bakım ve masraf', maliyet, 'text-danger'),
+                                   ('Net', gelir - maliyet, 'text-danger' if gelir < maliyet else ''), ('Ödenmemiş ceza (tümü)', ceza_borcu, '')] %}
+    <div><dt>{{ baslik }}</dt><dd class="{{ renk }}">{{ (deger)|para }}</dd></div>
     {% endfor %}
-</div>
+</dl>
 
 <p class="text-muted">Filo durumu (bugün): {{ durumlar.get('AVAILABLE', 0) }} müsait,
     {{ durumlar.get('RENTED', 0) }} kirada, {{ durumlar.get('MAINTENANCE', 0) }} bakımda.
@@ -31,7 +26,7 @@
 <div class="row g-3 mb-4">
     <div class="col-lg-6">
         <h2 class="h5">Kategoriye göre kiralama</h2>
-        <div class="card shadow-sm">
+        <div class="card">
             <table class="table mb-0">
                 <thead class="table-light"><tr><th>Kategori</th><th class="text-end">Kiralama</th><th class="text-end">Gelir</th></tr></thead>
                 <tbody>
@@ -42,7 +37,7 @@
     </div>
     <div class="col-lg-6">
         <h2 class="h5">En çok gelir getiren 5 müşteri</h2>
-        <div class="card shadow-sm">
+        <div class="card">
             <table class="table mb-0">
                 <thead class="table-light"><tr><th>Müşteri</th><th class="text-end">Kiralama</th><th class="text-end">Gelir</th></tr></thead>
                 <tbody>
@@ -59,7 +54,7 @@
 
 {% for baslik, liste in [('En kârlı 10 araç', en_iyi), ('En düşük netli 10 araç', en_kotu)] %}
 <h2 class="h5">{{ baslik }}</h2>
-<div class="card shadow-sm mb-4">
+<div class="card mb-4">
     <div class="table-responsive">
         <table class="table table-sm mb-0">
             <thead class="table-light"><tr><th>Plaka</th><th>Araç</th><th class="text-end">Kiralama</th><th class="text-end">Gelir</th>
@@ -78,7 +73,7 @@
 {% endfor %}
 
 <h2 class="h5">Aylık gelir ve maliyet</h2>
-<div class="card shadow-sm">
+<div class="card">
     <table class="table table-sm align-middle mb-0">
         <thead class="table-light"><tr><th style="width: 7rem">Ay</th><th>Gelir (yeşil) / maliyet (kırmızı)</th></tr></thead>
         <tbody>

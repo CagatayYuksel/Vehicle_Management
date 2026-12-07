@@ -3,15 +3,15 @@
 {% block icerik %}
 <h1 class="h3 mb-3">{{ r.reservation_number }} <span class="badge text-bg-{{ durum[1] }}">{{ durum[0] }}</span></h1>
 
-<div class="card card-body shadow-sm mb-4">
-    <div class="row g-2">
-        <div class="col-md-4"><b>Müşteri:</b> {{ r.musteri }}</div>
-        <div class="col-md-4"><b>Kategori:</b> {{ r.kategori }}</div>
-        <div class="col-md-4"><b>Araç:</b> {{ r.plate or 'Atanmadı' }}</div>
-        <div class="col-md-4"><b>Alış:</b> {{ r.pickup_at.strftime('%d.%m.%Y %H:%M') }}, {{ r.alis_yeri or '-' }}</div>
-        <div class="col-md-4"><b>İade:</b> {{ r.return_at.strftime('%d.%m.%Y %H:%M') }}, {{ r.iade_yeri or '-' }}</div>
-        <div class="col-md-4"><b>Tahmini tutar:</b> {{ (r.estimated_total)|para }}</div>
-    </div>
+<div class="card card-body mb-4">
+    <dl class="bilgi">
+        <div><dt>Müşteri</dt><dd>{{ r.musteri }}</dd></div>
+        <div><dt>Kategori</dt><dd>{{ r.kategori }}</dd></div>
+        <div><dt>Araç</dt><dd>{{ r.plate or 'Atanmadı' }}</dd></div>
+        <div><dt>Alış</dt><dd>{{ r.pickup_at.strftime('%d.%m.%Y %H:%M') }}, {{ r.alis_yeri or '-' }}</dd></div>
+        <div><dt>İade</dt><dd>{{ r.return_at.strftime('%d.%m.%Y %H:%M') }}, {{ r.iade_yeri or '-' }}</dd></div>
+        <div><dt>Tahmini tutar</dt><dd>{{ (r.estimated_total)|para }}</dd></div>
+    </dl>
 </div>
 
 {% if sozlesme %}
@@ -22,7 +22,7 @@
     {% if not r.vehicle_id %}
     <form method="post" action="{{ url_for('rezervasyon_arac_ata', rezervasyon_id=r.id) }}" class="row g-2 mb-3">
         <div class="col-md-6">
-            <select class="form-select" name="vehicle_id" required>
+            <select class="form-select" name="vehicle_id" aria-label="Atanacak araç" required>
                 {% for a in secenekler %}
                 <option value="{{ a.id }}">{{ a.plate }}, {{ a.marka }} {{ a.model }}, {{ (a.daily_price)|para }}/gün</option>
                 {% else %}
@@ -47,12 +47,12 @@
     </div>
 
     {% if r.status == 'CONFIRMED' and r.vehicle_id %}
-    <form method="post" action="{{ url_for('rezervasyon_teslim', rezervasyon_id=r.id) }}" class="card card-body shadow-sm">
+    <form method="post" action="{{ url_for('rezervasyon_teslim', rezervasyon_id=r.id) }}" class="card card-body">
         <h2 class="h6">Aracı teslim et ve sözleşme oluştur</h2>
         <div class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label">Depozito (₺)</label>
-                <input class="form-control" type="number" name="deposit" min="0" step="0.01" value="5000">
+                <label class="form-label" for="deposit">Depozito (₺)</label>
+                <input id="deposit" class="form-control" type="number" name="deposit" min="0" step="0.01" value="5000">
             </div>
             <div class="col-auto"><button type="submit" class="btn btn-primary">Sözleşme oluştur</button></div>
         </div>

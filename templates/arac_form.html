@@ -3,55 +3,55 @@
 {% block icerik %}
 <h1 class="h3 mb-3">{{ baslik }}</h1>
 
-<form method="post" class="card card-body shadow-sm">
+<form method="post" class="card card-body">
     <div class="row g-3">
         <div class="col-md-4">
-            <label class="form-label">Plaka</label>
-            <input class="form-control" name="plate" required value="{{ arac.plate or '' }}">
+            <label class="form-label" for="plate">Plaka</label>
+            <input id="plate" class="form-control" name="plate" required value="{{ arac.plate or '' }}">
         </div>
         <div class="col-md-3">
-            <label class="form-label">Kategori</label>
-            <select class="form-select" name="category_id">
+            <label class="form-label" for="category_id">Kategori</label>
+            <select id="category_id" class="form-select" name="category_id">
                 {% for k in kategoriler %}
                 <option value="{{ k.id }}" {% if arac.category_id|string == k.id|string %}selected{% endif %}>{{ k.name }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="col-md-5">
-            <label class="form-label">Marka / Model</label>
-            <select class="form-select" name="model_id">
+            <label class="form-label" for="model_id">Marka / Model</label>
+            <select id="model_id" class="form-select" name="model_id">
                 {% for m in modeller %}
                 <option value="{{ m.id }}" {% if arac.model_id|string == m.id|string %}selected{% endif %}>{{ m.ad }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Model yılı</label>
-            <input class="form-control" type="number" name="model_year" min="1950" max="2100" required value="{{ arac.model_year or '' }}">
+            <label class="form-label" for="model_year">Model yılı</label>
+            <input id="model_year" class="form-control" type="number" name="model_year" min="1950" max="2100" required value="{{ arac.model_year or '' }}">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Yakıt</label>
-            <select class="form-select" name="fuel_type">
+            <label class="form-label" for="fuel_type">Yakıt</label>
+            <select id="fuel_type" class="form-select" name="fuel_type">
                 {% for y in yakitlar %}<option {% if arac.fuel_type == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Vites</label>
-            <select class="form-select" name="transmission">
+            <label class="form-label" for="transmission">Vites</label>
+            <select id="transmission" class="form-select" name="transmission">
                 {% for v in vitesler %}<option {% if arac.transmission == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Güncel km</label>
-            <input class="form-control" type="number" name="current_km" min="0" required value="{{ arac.current_km }}">
+            <label class="form-label" for="current_km">Güncel km</label>
+            <input id="current_km" class="form-control" type="number" name="current_km" min="0" required value="{{ arac.current_km }}">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Günlük fiyat (₺)</label>
-            <input class="form-control" type="number" name="daily_price" min="0" step="0.01" required value="{{ arac.daily_price or '' }}">
+            <label class="form-label" for="daily_price">Günlük fiyat (₺)</label>
+            <input id="daily_price" class="form-control" type="number" name="daily_price" min="0" step="0.01" required value="{{ arac.daily_price or '' }}">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Durum</label>
-            <select class="form-select" name="status">
+            <label class="form-label" for="status">Durum</label>
+            <select id="status" class="form-select" name="status">
                 {% set durum_adlari = {'AVAILABLE': 'Müsait', 'RENTED': 'Kirada', 'MAINTENANCE': 'Bakımda'} %}
                 {% for d in durumlar %}<option value="{{ d }}" {% if arac.status == d %}selected{% endif %}>{{ durum_adlari[d] }}</option>{% endfor %}
             </select>

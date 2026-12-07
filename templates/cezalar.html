@@ -7,9 +7,9 @@
 </div>
 
 <form method="get" class="row g-2 mb-3 align-items-center">
-    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara" aria-label="Plaka ara"></div>
     <div class="col-md-3">
-        <select class="form-select" name="durum">
+        <select class="form-select" name="durum" aria-label="Duruma göre süz">
             <option value="">Tüm durumlar</option>
             {% for kod, d in durumlar.items() %}<option value="{{ kod }}" {% if durum == kod %}selected{% endif %}>{{ d[0] }}</option>{% endfor %}
         </select>
@@ -18,7 +18,7 @@
     <div class="col text-end"><strong>Ödenmemiş toplam:</strong> {{ (toplam)|para }}</div>
 </form>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">

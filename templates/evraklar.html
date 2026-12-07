@@ -4,36 +4,36 @@
 <h1 class="h3 mb-3">Araç evrakları <span class="badge text-bg-secondary">{{ kayitlar|length }}</span></h1>
 
 {% if session.yetkili %}
-<form method="post" class="card card-body shadow-sm mb-3">
+<form method="post" class="card card-body mb-3">
     <div class="row g-2">
-        <div class="col-md-4"><label class="form-label">Araç</label>
-            <select class="form-select" name="vehicle_id" required>
+        <div class="col-md-4"><label class="form-label" for="vehicle_id">Araç</label>
+            <select id="vehicle_id" class="form-select" name="vehicle_id" required>
                 <option value="">Seçin...</option>
                 {% for a in araclar %}<option value="{{ a.id }}" {% if f.vehicle_id == a.id|string %}selected{% endif %}>{{ a.plate }}</option>{% endfor %}
             </select></div>
-        <div class="col-md-4"><label class="form-label">Evrak türü</label>
-            <select class="form-select" name="document_type" required>
+        <div class="col-md-4"><label class="form-label" for="document_type">Evrak türü</label>
+            <select id="document_type" class="form-select" name="document_type" required>
                 {% for kod, ad in turler.items() %}<option value="{{ kod }}" {% if f.document_type == kod %}selected{% endif %}>{{ ad }}</option>{% endfor %}
             </select></div>
-        <div class="col-md-4"><label class="form-label">Belge no</label>
-            <input class="form-control" name="document_number" maxlength="50" value="{{ f.document_number or '' }}"></div>
-        <div class="col-md-3"><label class="form-label">Veriliş tarihi</label>
-            <input class="form-control" type="date" name="issue_date" value="{{ f.issue_date or '' }}" required></div>
-        <div class="col-md-3"><label class="form-label">Geçerlilik sonu</label>
-            <input class="form-control" type="date" name="expiry_date" value="{{ f.expiry_date or '' }}"></div>
-        <div class="col-md-4"><label class="form-label">Not</label>
-            <input class="form-control" name="notes" maxlength="500" value="{{ f.notes or '' }}"></div>
+        <div class="col-md-4"><label class="form-label" for="document_number">Belge no</label>
+            <input id="document_number" class="form-control" name="document_number" maxlength="50" value="{{ f.document_number or '' }}"></div>
+        <div class="col-md-3"><label class="form-label" for="issue_date">Veriliş tarihi</label>
+            <input id="issue_date" class="form-control" type="date" name="issue_date" value="{{ f.issue_date or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label" for="expiry_date">Geçerlilik sonu</label>
+            <input id="expiry_date" class="form-control" type="date" name="expiry_date" value="{{ f.expiry_date or '' }}"></div>
+        <div class="col-md-4"><label class="form-label" for="notes">Not</label>
+            <input id="notes" class="form-control" name="notes" maxlength="500" value="{{ f.notes or '' }}"></div>
         <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Evrak ekle</button></div>
     </div>
 </form>
 {% endif %}
 
 <form method="get" class="row g-2 mb-3">
-    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara" aria-label="Plaka ara"></div>
     <div class="col-auto"><button class="btn btn-outline-primary">Ara</button></div>
 </form>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">

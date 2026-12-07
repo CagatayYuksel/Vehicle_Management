@@ -7,36 +7,36 @@
 </div>
 
 {% if session.yetkili %}
-<form method="post" class="card card-body shadow-sm mb-3">
+<form method="post" class="card card-body mb-3">
     <div class="row g-2">
-        <div class="col-md-4"><label class="form-label">Araç</label>
-            <select class="form-select" name="vehicle_id" required>
+        <div class="col-md-4"><label class="form-label" for="vehicle_id">Araç</label>
+            <select id="vehicle_id" class="form-select" name="vehicle_id" required>
                 <option value="">Seçin...</option>
                 {% for a in araclar %}<option value="{{ a.id }}" {% if f.vehicle_id == a.id|string %}selected{% endif %}>{{ a.plate }} ({{ a.current_km }} km)</option>{% endfor %}
             </select></div>
-        <div class="col-md-4"><label class="form-label">Çıkış yeri</label>
-            <input class="form-control" name="origin" maxlength="100" value="{{ f.origin or '' }}" required></div>
-        <div class="col-md-4"><label class="form-label">Varış yeri</label>
-            <input class="form-control" name="destination" maxlength="100" value="{{ f.destination or '' }}" required></div>
-        <div class="col-md-2"><label class="form-label">Tarih</label>
-            <input class="form-control" type="date" name="trip_date" max="{{ bugun }}" value="{{ f.trip_date or bugun }}" required></div>
-        <div class="col-md-2"><label class="form-label">Başlangıç km</label>
-            <input class="form-control" type="number" min="0" name="start_km" value="{{ f.start_km or '' }}" required></div>
-        <div class="col-md-2"><label class="form-label">Bitiş km</label>
-            <input class="form-control" type="number" min="0" name="end_km" value="{{ f.end_km or '' }}" required></div>
-        <div class="col-md-4"><label class="form-label">Amaç</label>
-            <input class="form-control" name="purpose" maxlength="200" value="{{ f.purpose or '' }}"></div>
+        <div class="col-md-4"><label class="form-label" for="origin">Çıkış yeri</label>
+            <input id="origin" class="form-control" name="origin" maxlength="100" value="{{ f.origin or '' }}" required></div>
+        <div class="col-md-4"><label class="form-label" for="destination">Varış yeri</label>
+            <input id="destination" class="form-control" name="destination" maxlength="100" value="{{ f.destination or '' }}" required></div>
+        <div class="col-md-2"><label class="form-label" for="trip_date">Tarih</label>
+            <input id="trip_date" class="form-control" type="date" name="trip_date" max="{{ bugun }}" value="{{ f.trip_date or bugun }}" required></div>
+        <div class="col-md-2"><label class="form-label" for="start_km">Başlangıç km</label>
+            <input id="start_km" class="form-control" type="number" min="0" name="start_km" value="{{ f.start_km or '' }}" required></div>
+        <div class="col-md-2"><label class="form-label" for="end_km">Bitiş km</label>
+            <input id="end_km" class="form-control" type="number" min="0" name="end_km" value="{{ f.end_km or '' }}" required></div>
+        <div class="col-md-4"><label class="form-label" for="purpose">Amaç</label>
+            <input id="purpose" class="form-control" name="purpose" maxlength="200" value="{{ f.purpose or '' }}"></div>
         <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Rota ekle</button></div>
     </div>
 </form>
 {% endif %}
 
 <form method="get" class="row g-2 mb-3">
-    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara" aria-label="Plaka ara"></div>
     <div class="col-auto"><button class="btn btn-outline-primary">Ara</button></div>
 </form>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">

@@ -5,14 +5,14 @@
 
 <form method="get" class="row mb-3">
     <div class="col-md-3">
-        <select class="form-select" name="durum" onchange="this.form.submit()">
+        <select class="form-select" name="durum" aria-label="Duruma göre süz" onchange="this.form.submit()">
             <option value="">Tüm durumlar</option>
             {% for kod, d in durumlar.items() %}<option value="{{ kod }}" {% if durum == kod %}selected{% endif %}>{{ d[0] }}</option>{% endfor %}
         </select>
     </div>
 </form>
 
-<div class="card shadow-sm">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
@@ -34,7 +34,7 @@
                     <td>
                         {% if s.status == 'ACTIVE' %}
                         <form method="post" action="{{ url_for('sozlesme_iade', sozlesme_id=s.id) }}" class="d-flex gap-1">
-                            <input class="form-control form-control-sm" style="width: 7rem" type="number" name="return_km"
+                            <input class="form-control form-control-sm" style="width: 7rem" type="number" name="return_km" aria-label="{{ s.plate }} iade kilometresi"
                                    min="{{ s.pickup_km }}" value="{{ s.pickup_km }}" required>
                             <button type="submit" class="btn btn-sm btn-outline-primary">İade</button>
                         </form>

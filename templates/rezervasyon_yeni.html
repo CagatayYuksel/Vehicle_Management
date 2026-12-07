@@ -3,39 +3,39 @@
 {% block icerik %}
 <h1 class="h3 mb-3">Yeni rezervasyon</h1>
 
-<form method="get" class="card card-body shadow-sm mb-4">
+<form method="get" class="card card-body mb-4">
     <h2 class="h6">1. Müşteri, tarih ve lokasyon</h2>
     <div class="row g-3">
         <div class="col-md-6">
-            <label class="form-label">Müşteri</label>
-            <select class="form-select" name="customer_id" required>
+            <label class="form-label" for="customer_id">Müşteri</label>
+            <select id="customer_id" class="form-select" name="customer_id" required>
                 <option value="">Seçin…</option>
                 {% for m in musteriler %}<option value="{{ m.id }}" {% if f.get('customer_id') == m.id|string %}selected{% endif %}>{{ m.ad }}</option>{% endfor %}
             </select>
         </div>
         <div class="col-md-6">
-            <label class="form-label">Araç kategorisi</label>
-            <select class="form-select" name="category_id" required>
+            <label class="form-label" for="category_id">Araç kategorisi</label>
+            <select id="category_id" class="form-select" name="category_id" required>
                 {% for k in kategoriler %}<option value="{{ k.id }}" {% if f.get('category_id') == k.id|string %}selected{% endif %}>{{ k.name }}</option>{% endfor %}
             </select>
         </div>
         <div class="col-md-3">
-            <label class="form-label">Alış tarihi</label>
-            <input class="form-control" type="datetime-local" name="pickup_at" required value="{{ f.get('pickup_at', '') }}">
+            <label class="form-label" for="pickup_at">Alış tarihi</label>
+            <input id="pickup_at" class="form-control" type="datetime-local" name="pickup_at" required value="{{ f.get('pickup_at', '') }}">
         </div>
         <div class="col-md-3">
-            <label class="form-label">İade tarihi</label>
-            <input class="form-control" type="datetime-local" name="return_at" required value="{{ f.get('return_at', '') }}">
+            <label class="form-label" for="return_at">İade tarihi</label>
+            <input id="return_at" class="form-control" type="datetime-local" name="return_at" required value="{{ f.get('return_at', '') }}">
         </div>
         <div class="col-md-3">
-            <label class="form-label">Alış lokasyonu</label>
-            <select class="form-select" name="pickup_location_id">
+            <label class="form-label" for="pickup_location_id">Alış lokasyonu</label>
+            <select id="pickup_location_id" class="form-select" name="pickup_location_id">
                 {% for l in lokasyonlar %}<option value="{{ l.id }}" {% if f.get('pickup_location_id') == l.id|string %}selected{% endif %}>{{ l.name }} ({{ l.city }})</option>{% endfor %}
             </select>
         </div>
         <div class="col-md-3">
-            <label class="form-label">İade lokasyonu</label>
-            <select class="form-select" name="return_location_id">
+            <label class="form-label" for="return_location_id">İade lokasyonu</label>
+            <select id="return_location_id" class="form-select" name="return_location_id">
                 {% for l in lokasyonlar %}<option value="{{ l.id }}" {% if f.get('return_location_id') == l.id|string %}selected{% endif %}>{{ l.name }} ({{ l.city }})</option>{% endfor %}
             </select>
         </div>
@@ -44,7 +44,7 @@
 </form>
 
 {% if sonuclar is not none %}
-<form method="post" class="card shadow-sm">
+<form method="post" class="card">
     <div class="card-header">2. Araç seçin: {{ gun }} gün, {{ sonuclar|length }} müsait araç</div>
     {% for alan in ['customer_id', 'category_id', 'pickup_at', 'return_at', 'pickup_location_id', 'return_location_id'] %}
     <input type="hidden" name="{{ alan }}" value="{{ f.get(alan, '') }}">
@@ -55,7 +55,7 @@
             <tbody>
                 {% for a in sonuclar %}
                 <tr>
-                    <td><input class="form-check-input" type="radio" name="vehicle_id" value="{{ a.id }}" {% if loop.first %}checked{% endif %}></td>
+                    <td><input class="form-check-input" type="radio" name="vehicle_id" aria-label="{{ a.plate }} aracını seç" value="{{ a.id }}" {% if loop.first %}checked{% endif %}></td>
                     <td class="text-nowrap">{{ a.plate }}</td>
                     <td>{{ a.marka }} {{ a.model }}</td>
                     <td>{{ a.model_year }}</td>

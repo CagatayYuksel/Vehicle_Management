@@ -3,42 +3,42 @@
 {% block icerik %}
 <h1 class="h3 mb-3">{{ baslik }}</h1>
 
-<form method="post" class="card card-body shadow-sm">
+<form method="post" class="card card-body">
     <div class="row g-3">
         <div class="col-md-4">
-            <label class="form-label">Müşteri türü</label>
-            <select class="form-select" name="customer_type">
+            <label class="form-label" for="customer_type">Müşteri türü</label>
+            <select id="customer_type" class="form-select" name="customer_type">
                 <option value="INDIVIDUAL" {% if musteri.customer_type == 'INDIVIDUAL' %}selected{% endif %}>Bireysel</option>
                 <option value="CORPORATE" {% if musteri.customer_type == 'CORPORATE' %}selected{% endif %}>Kurumsal</option>
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label">Ad (bireysel)</label>
-            <input class="form-control" name="first_name" value="{{ musteri.first_name or '' }}">
+            <label class="form-label" for="first_name">Ad (bireysel)</label>
+            <input id="first_name" class="form-control" name="first_name" value="{{ musteri.first_name or '' }}">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Soyad (bireysel)</label>
-            <input class="form-control" name="last_name" value="{{ musteri.last_name or '' }}">
+            <label class="form-label" for="last_name">Soyad (bireysel)</label>
+            <input id="last_name" class="form-control" name="last_name" value="{{ musteri.last_name or '' }}">
         </div>
         <div class="col-md-8">
-            <label class="form-label">Firma adı (kurumsal)</label>
-            <input class="form-control" name="company_name" value="{{ musteri.company_name or '' }}">
+            <label class="form-label" for="company_name">Firma adı (kurumsal)</label>
+            <input id="company_name" class="form-control" name="company_name" value="{{ musteri.company_name or '' }}">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Vergi numarası (kurumsal)</label>
-            <input class="form-control" name="tax_number" value="{{ musteri.tax_number or '' }}">
+            <label class="form-label" for="tax_number">Vergi numarası (kurumsal)</label>
+            <input id="tax_number" class="form-control" name="tax_number" value="{{ musteri.tax_number or '' }}">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Telefon</label>
-            <input class="form-control" name="phone" required value="{{ musteri.phone or '' }}">
+            <label class="form-label" for="phone">Telefon</label>
+            <input id="phone" class="form-control" name="phone" required value="{{ musteri.phone or '' }}">
         </div>
         <div class="col-md-5">
-            <label class="form-label">E-posta</label>
-            <input class="form-control" type="email" name="email" value="{{ musteri.email or '' }}">
+            <label class="form-label" for="email">E-posta</label>
+            <input id="email" class="form-control" type="email" name="email" value="{{ musteri.email or '' }}">
         </div>
         <div class="col-md-3">
-            <label class="form-label">Durum</label>
-            <select class="form-select" name="status">
+            <label class="form-label" for="status">Durum</label>
+            <select id="status" class="form-select" name="status">
                 <option value="ACTIVE" {% if musteri.status != 'PASSIVE' %}selected{% endif %}>Aktif</option>
                 <option value="PASSIVE" {% if musteri.status == 'PASSIVE' %}selected{% endif %}>Pasif</option>
             </select>

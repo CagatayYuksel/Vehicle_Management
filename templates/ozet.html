@@ -6,26 +6,29 @@
     <span class="text-muted">{{ bugun.strftime('%d.%m.%Y') }}</span>
 </div>
 
-<div class="row g-3 mb-4">
-    {% for baslik, sayi, ikon, renk, adres in [
-        ('Müsait araç', arac_durumu.get('AVAILABLE', 0), 'check-circle', 'success', url_for('araclar')),
-        ('Kirada', arac_durumu.get('RENTED', 0), 'key', 'warning', url_for('sozlesmeler', durum='ACTIVE')),
-        ('Bakımda', arac_durumu.get('MAINTENANCE', 0), 'tools', 'danger', url_for('araclar')),
-        ('Bakımı yaklaşan veya geciken', bakimlar|length, 'wrench', 'primary', url_for('bakimlar', yaklasan=1))] %}
-    <div class="col-6 col-lg-3">
-        <a class="sayi-kart card shadow-sm border-0" href="{{ adres }}">
-            <div class="card-body d-flex justify-content-between align-items-center">
-                <div><div class="sayi">{{ sayi }}</div><div class="text-muted small">{{ baslik }}</div></div>
-                <i class="bi bi-{{ ikon }} text-{{ renk }}"></i>
-            </div>
-        </a>
+{% set filo = [
+    ('Müsait', arac_durumu.get('AVAILABLE', 0), 'filo-musait', url_for('araclar')),
+    ('Kirada', arac_durumu.get('RENTED', 0), 'filo-kirada', url_for('sozlesmeler', durum='ACTIVE')),
+    ('Bakımda', arac_durumu.get('MAINTENANCE', 0), 'filo-bakimda', url_for('araclar'))] %}
+{% set toplam_arac = arac_durumu.values()|sum %}
+<section class="card card-body mb-3" aria-labelledby="filo-baslik">
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+        <h2 class="h6 mb-0" id="filo-baslik">Filo durumu, {{ toplam_arac }} araç</h2>
+        <a href="{{ url_for('bakimlar', yaklasan=1) }}"><i class="bi bi-wrench me-1" aria-hidden="true"></i>{{ bakimlar|length }} bakım yaklaşıyor veya gecikti</a>
     </div>
-    {% endfor %}
-</div>
+    <div class="filo-cubuk" aria-hidden="true">
+        {% for ad, sayi, renk, adres in filo if sayi %}<span class="{{ renk }}" style="flex: {{ sayi }}"></span>{% endfor %}
+    </div>
+    <div class="filo-aciklama">
+        {% for ad, sayi, renk, adres in filo %}
+        <a href="{{ adres }}"><span class="nokta {{ renk }}" aria-hidden="true"></span><span class="sayi">{{ sayi }}</span><span class="ad">{{ ad }}</span></a>
+        {% endfor %}
+    </div>
+</section>
 
 <div class="row g-3">
     <div class="col-xl-6">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 h-100">
             <div class="card-header bg-white fw-semibold">Kiradaki araçlar</div>
             <ul class="list-group list-group-flush">
                 {% for s in kiradakiler[:5] %}
@@ -40,7 +43,7 @@
         </div>
     </div>
     <div class="col-xl-6">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 h-100">
             <div class="card-header bg-white fw-semibold">Açık rezervasyonlar</div>
             <ul class="list-group list-group-flush">
                 {% for r in rezervasyonlar %}
@@ -56,7 +59,7 @@
         </div>
     </div>
     <div class="col-xl-6">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 h-100">
             <div class="card-header bg-white fw-semibold d-flex justify-content-between">
                 <span>Ödenmemiş cezalar ({{ cezalar|length }})</span><span>{{ ceza_toplam|para }}</span>
             </div>
@@ -74,7 +77,7 @@
         </div>
     </div>
     <div class="col-12 order-last">
-        <div class="card shadow-sm border-0">
+        <div class="card border-0">
             <div class="card-header bg-white fw-semibold">Süresi biten veya 30 gün içinde bitecek sigorta ve evraklar ({{ belgeler|length }})</div>
             <ul class="list-group list-group-flush">
                 {% for b in belgeler[:8] %}
@@ -89,7 +92,7 @@
         </div>
     </div>
     <div class="col-xl-6">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card border-0 h-100">
             <div class="card-header bg-white fw-semibold">Sıradaki bakımlar</div>
             <ul class="list-group list-group-flush">
                 {% for k in bakimlar[:5] %}

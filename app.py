@@ -121,7 +121,7 @@ def giris():
             session["kullanici_adi"] = kullanici.username
             session["yetkili"] = bool(kullanici.is_staff)
             return redirect(url_for("ana_sayfa"))
-        flash("Kullanıcı adı veya şifre hatalı.")
+        flash("Kullanıcı adı veya şifre hatalı.", "danger")
     return render_template("giris.html")
 
 
@@ -218,10 +218,10 @@ def arac_ekle():
                                       current_km, daily_price, status, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME(), SYSDATETIME())
             """, form_degerleri())
-            flash("Araç eklendi.")
+            flash("Araç eklendi.", "success")
             return redirect(url_for("araclar"))
         except (ValueError, pyodbc.Error):
-            flash("Araç eklenemedi. Alanları ve plakanın daha önce kayıtlı olup olmadığını kontrol edin.")
+            flash("Araç eklenemedi. Alanları ve plakanın daha önce kayıtlı olup olmadığını kontrol edin.", "danger")
     # Hata olursa kullanicinin yazdiklari formda kalir
     return form_sayfasi("Yeni araç", request.form)
 
@@ -238,10 +238,10 @@ def arac_duzenle(arac_id):
                     current_km = ?, daily_price = ?, status = ?, updated_at = SYSDATETIME()
                 WHERE id = ?
             """, form_degerleri() + (arac_id,))
-            flash("Araç güncellendi.")
+            flash("Araç güncellendi.", "success")
             return redirect(url_for("araclar"))
         except (ValueError, pyodbc.Error):
-            flash("Araç güncellenemedi. Alanları kontrol edin.")
+            flash("Araç güncellenemedi. Alanları kontrol edin.", "danger")
             arac = request.form
     return form_sayfasi("Araç düzenle", arac)
 
@@ -253,10 +253,10 @@ def arac_sil(arac_id):
     arac_bul(arac_id)
     try:
         calistir("DELETE FROM Vehicles WHERE id = ?", (arac_id,))
-        flash("Araç silindi.")
+        flash("Araç silindi.", "success")
     except pyodbc.IntegrityError:
         # Yabanci anahtar: bagli sozlesme, bakim, gider veya ceza varsa silinemez
-        flash("Bu araca bağlı kayıtlar (sözleşme, bakım, gider, ceza, sigorta, evrak veya rota) olduğu için silinemez.")
+        flash("Bu araca bağlı kayıtlar (sözleşme, bakım, gider, ceza, sigorta, evrak veya rota) olduğu için silinemez.", "danger")
     return redirect(url_for("araclar"))
 
 
@@ -339,12 +339,12 @@ def musteri_ekle():
                                        tax_number, phone, email, status, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME())
             """, musteri_degerleri())
-            flash("Müşteri eklendi.")
+            flash("Müşteri eklendi.", "success")
             return redirect(url_for("musteriler"))
         except ValueError as hata:
-            flash(str(hata))
+            flash(str(hata), "danger")
         except pyodbc.Error:
-            flash("Müşteri eklenemedi. Bilgilerin daha önce kayıtlı olup olmadığını kontrol edin.")
+            flash("Müşteri eklenemedi. Bilgilerin daha önce kayıtlı olup olmadığını kontrol edin.", "danger")
     return render_template("musteri_form.html", baslik="Yeni müşteri", musteri=request.form)
 
 
@@ -360,12 +360,12 @@ def musteri_duzenle(musteri_id):
                     tax_number = ?, phone = ?, email = ?, status = ?
                 WHERE id = ?
             """, musteri_degerleri() + (musteri_id,))
-            flash("Müşteri güncellendi.")
+            flash("Müşteri güncellendi.", "success")
             return redirect(url_for("musteri_detay", musteri_id=musteri_id))
         except ValueError as hata:
-            flash(str(hata))
+            flash(str(hata), "danger")
         except pyodbc.Error:
-            flash("Müşteri güncellenemedi. Bilgileri kontrol edin.")
+            flash("Müşteri güncellenemedi. Bilgileri kontrol edin.", "danger")
         musteri = request.form
     return render_template("musteri_form.html", baslik="Müşteri düzenle", musteri=musteri)
 
@@ -381,10 +381,10 @@ def musteri_sil(musteri_id):
         cursor.execute("DELETE FROM CustomerAddresses WHERE customer_id = ?", (musteri_id,))
         cursor.execute("DELETE FROM Customers WHERE id = ?", (musteri_id,))
         conn.commit()
-        flash("Müşteri silindi.")
+        flash("Müşteri silindi.", "success")
     except pyodbc.IntegrityError:
         conn.rollback()
-        flash("Rezervasyon veya sözleşmesi olan müşteri silinemez. Durumunu Pasif yapabilirsiniz.")
+        flash("Rezervasyon veya sözleşmesi olan müşteri silinemez. Durumunu Pasif yapabilirsiniz.", "danger")
         return redirect(url_for("musteri_detay", musteri_id=musteri_id))
     finally:
         conn.close()
@@ -400,7 +400,7 @@ def adres_ekle(musteri_id):
     sehir = f.get("city", "").strip()
     adres = f.get("address_line", "").strip()
     if tur not in ADRES_TURLERI or not sehir or not adres:
-        flash("Adres türü, şehir ve açık adres zorunludur.")
+        flash("Adres türü, şehir ve açık adres zorunludur.", "danger")
     else:
         try:
             # Musterinin ilk adresi varsayilan adres olur
@@ -411,9 +411,9 @@ def adres_ekle(musteri_id):
                        CASE WHEN EXISTS (SELECT 1 FROM CustomerAddresses WHERE customer_id = ?)
                             THEN 0 ELSE 1 END
             """, (musteri_id, tur, sehir, f.get("district", "").strip() or None, adres, musteri_id))
-            flash("Adres eklendi.")
+            flash("Adres eklendi.", "success")
         except pyodbc.Error:
-            flash("Adres eklenemedi.")
+            flash("Adres eklenemedi.", "danger")
     return redirect(url_for("musteri_detay", musteri_id=musteri_id))
 
 
@@ -538,12 +538,12 @@ def rezervasyon_ekle():
                           int(f["pickup_location_id"]), int(f["return_location_id"]),
                           alis, iade, gun * arac.daily_price))
                     yeni_id = cursor.fetchone()[0]
-                flash(f"{numara} numaralı rezervasyon oluşturuldu.")
+                flash(f"{numara} numaralı rezervasyon oluşturuldu.", "success")
                 return redirect(url_for("rezervasyon_detay", rezervasyon_id=yeni_id))
     except ValueError as hata:
-        flash(str(hata))
+        flash(str(hata), "danger")
     except (KeyError, pyodbc.Error):
-        flash("Rezervasyon oluşturulamadı. Alanları kontrol edin.")
+        flash("Rezervasyon oluşturulamadı. Alanları kontrol edin.", "danger")
 
     return render_template(
         "rezervasyon_yeni.html", f=f, sonuclar=sonuclar, gun=gun,
@@ -590,9 +590,9 @@ def rezervasyon_arac_ata(rezervasyon_id):
     if arac:
         calistir("UPDATE Reservations SET vehicle_id = ?, estimated_total = ? WHERE id = ?",
                  (arac.id, gun_sayisi(r.pickup_at, r.return_at) * arac.daily_price, r.id))
-        flash(f"{arac.plate} plakalı araç atandı.")
+        flash(f"{arac.plate} plakalı araç atandı.", "success")
     else:
-        flash("Araç atanamadı.")
+        flash("Araç atanamadı.", "danger")
     return redirect(url_for("rezervasyon_detay", rezervasyon_id=r.id))
 
 
@@ -602,9 +602,9 @@ def rezervasyon_onayla(rezervasyon_id):
     r = rezervasyon_bul(rezervasyon_id)
     if r.status == "PENDING" and r.vehicle_id:
         calistir("UPDATE Reservations SET status = 'CONFIRMED' WHERE id = ?", (r.id,))
-        flash("Rezervasyon onaylandı.")
+        flash("Rezervasyon onaylandı.", "success")
     else:
-        flash("Yalnızca araç atanmış, bekleyen rezervasyon onaylanabilir.")
+        flash("Yalnızca araç atanmış, bekleyen rezervasyon onaylanabilir.", "danger")
     return redirect(url_for("rezervasyon_detay", rezervasyon_id=r.id))
 
 
@@ -614,9 +614,9 @@ def rezervasyon_iptal(rezervasyon_id):
     r = rezervasyon_bul(rezervasyon_id)
     if r.status in ACIK_REZERVASYON:
         calistir("UPDATE Reservations SET status = 'CANCELLED' WHERE id = ?", (r.id,))
-        flash("Rezervasyon iptal edildi.")
+        flash("Rezervasyon iptal edildi.", "success")
     else:
-        flash("Bu rezervasyon iptal edilemez.")
+        flash("Bu rezervasyon iptal edilemez.", "danger")
     return redirect(url_for("rezervasyon_detay", rezervasyon_id=r.id))
 
 
@@ -627,14 +627,14 @@ def rezervasyon_teslim(rezervasyon_id):
     r = rezervasyon_bul(rezervasyon_id)
     geri = redirect(url_for("rezervasyon_detay", rezervasyon_id=r.id))
     if r.status != "CONFIRMED" or not r.vehicle_id:
-        flash("Yalnızca onaylı rezervasyon teslim edilebilir.")
+        flash("Yalnızca onaylı rezervasyon teslim edilebilir.", "danger")
         return geri
     if r.pickup_at.date() > datetime.now().date() or r.return_at < datetime.now():
-        flash("Teslim yalnızca alış gününden itibaren ve iade tarihi geçmeden yapılabilir.")
+        flash("Teslim yalnızca alış gününden itibaren ve iade tarihi geçmeden yapılabilir.", "danger")
         return geri
     arac = arac_bul(r.vehicle_id)
     if arac.status != "AVAILABLE":
-        flash("Araç şu an müsait değil, teslim edilemez.")
+        flash("Araç şu an müsait değil, teslim edilemez.", "danger")
         return geri
     try:
         depozito = float(request.form.get("deposit") or 0)
@@ -657,9 +657,9 @@ def rezervasyon_teslim(rezervasyon_id):
             cursor.execute("UPDATE Vehicles SET status = 'RENTED', updated_at = SYSDATETIME() WHERE id = ?",
                            (arac.id,))
     except (ValueError, pyodbc.Error):
-        flash("Sözleşme oluşturulamadı. Depozito tutarını kontrol edin.")
+        flash("Sözleşme oluşturulamadı. Depozito tutarını kontrol edin.", "danger")
         return geri
-    flash(f"{numara} sözleşmesi oluşturuldu, araç teslim edildi.")
+    flash(f"{numara} sözleşmesi oluşturuldu, araç teslim edildi.", "success")
     return redirect(url_for("sozlesmeler", durum="ACTIVE"))
 
 
@@ -743,13 +743,13 @@ def odeme_ekle(sozlesme_id):
                                             payment_method, transaction_reference)
                 VALUES (?, ?, ?, CAST(SYSDATETIME() AS DATE), ?, ?)
             """, (sozlesme_id, tur, tutar, yontem, f.get("transaction_reference", "").strip()[:100] or None))
-        flash("Ödeme kaydedildi.")
+        flash("Ödeme kaydedildi.", "success")
     except InvalidOperation:
-        flash("Geçerli bir tutar girin.")
+        flash("Geçerli bir tutar girin.", "danger")
     except ValueError as hata:
-        flash(str(hata))
+        flash(str(hata), "danger")
     except pyodbc.Error:
-        flash("Ödeme kaydedilemedi.")
+        flash("Ödeme kaydedilemedi.", "danger")
     return redirect(url_for("sozlesme_detay", sozlesme_id=sozlesme_id))
 
 
@@ -767,7 +767,7 @@ def sozlesme_iade(sozlesme_id):
     except (KeyError, ValueError):
         km = -1
     if s.status != "ACTIVE" or km < s.pickup_km:
-        flash("İade alınamadı. Sözleşme aktif olmalı ve iade km'si teslim km'sinden küçük olamaz.")
+        flash("İade alınamadı. Sözleşme aktif olmalı ve iade km'si teslim km'sinden küçük olamaz.", "danger")
         return geri
     simdi = datetime.now().replace(microsecond=0)
     gec_tutar = gun_sayisi(s.start_at, simdi) * s.daily_rate if simdi > s.end_at else 0
@@ -780,9 +780,9 @@ def sozlesme_iade(sozlesme_id):
                            "current_km = CASE WHEN current_km < ? THEN ? ELSE current_km END WHERE id = ?",
                            (km, km, s.vehicle_id))
     except pyodbc.Error:
-        flash("İade kaydedilemedi.")
+        flash("İade kaydedilemedi.", "danger")
         return geri
-    flash(f"{s.contract_number} iade alındı. Toplam tutar: {para(toplam)}")
+    flash(f"{s.contract_number} iade alındı. Toplam tutar: {para(toplam)}", "success")
     return geri
 
 
@@ -869,12 +869,12 @@ def bakim_ekle():
                        ? + t.default_interval_km
                 FROM MaintenanceTypes t WHERE t.id = ?
             """, (int(f["vehicle_id"]),) + degerler + (gun, km, int(f["maintenance_type_id"])))
-            flash("Bakım kaydı eklendi.")
+            flash("Bakım kaydı eklendi.", "success")
             return redirect(url_for("bakimlar"))
         except ValueError as hata:
-            flash(str(hata))
+            flash(str(hata), "danger")
         except (KeyError, pyodbc.Error):
-            flash("Bakım kaydedilemedi. Alanları kontrol edin.")
+            flash("Bakım kaydedilemedi. Alanları kontrol edin.", "danger")
     return render_template("bakim_form.html", f=request.form, araclar=arac_secenekleri(),
                            turler=sorgula("SELECT id, name FROM MaintenanceTypes WHERE is_active = 1 ORDER BY name"),
                            bugun=date.today().isoformat())
@@ -910,12 +910,12 @@ def masraf_ekle():
             """, (int(f["vehicle_id"]), f["expense_type"], tarih_oku("expense_date"), para_oku("amount"),
                   f.get("invoice_number", "").strip()[:50] or None,
                   f.get("description", "").strip()[:1000] or None))
-            flash("Masraf eklendi.")
+            flash("Masraf eklendi.", "success")
             return redirect(url_for("masraflar"))
         except ValueError as hata:
-            flash(str(hata))
+            flash(str(hata), "danger")
         except (KeyError, pyodbc.Error):
-            flash("Masraf kaydedilemedi. Alanları kontrol edin.")
+            flash("Masraf kaydedilemedi. Alanları kontrol edin.", "danger")
     return render_template("masraf_form.html", f=request.form, araclar=arac_secenekleri(),
                            turler=MASRAF_TURLERI, bugun=date.today().isoformat())
 
@@ -973,12 +973,12 @@ def ceza_ekle():
                       f.get("fine_number", "").strip()[:40] or None, gun, f["fine_type"], tutar))
                 ceza_id = cursor.fetchone()[0]
             flash(f"Ceza kaydedildi, {eslesen.contract_number} sözleşmesiyle eşleşti." if eslesen
-                  else "Ceza kaydedildi. O tarihte araç kirada değildi.")
+                  else "Ceza kaydedildi. O tarihte araç kirada değildi.", "success")
             return redirect(url_for("ceza_detay", ceza_id=ceza_id))
         except ValueError as hata:
-            flash(str(hata))
+            flash(str(hata), "danger")
         except (KeyError, pyodbc.Error):
-            flash("Ceza kaydedilemedi. Alanları kontrol edin.")
+            flash("Ceza kaydedilemedi. Alanları kontrol edin.", "danger")
     return render_template("ceza_form.html", f=request.form, araclar=arac_secenekleri(),
                            turler=CEZA_TURLERI, bugun=date.today().isoformat())
 
@@ -1029,11 +1029,11 @@ def ceza_odeme_ekle(ceza_id):
                             request.form.get("transaction_reference", "").strip()[:100] or None))
             cursor.execute("UPDATE TrafficFines SET payment_status = ? WHERE id = ?",
                            ("PAID" if tutar == kalan else "PARTIAL", ceza_id))
-        flash("Ödeme kaydedildi.")
+        flash("Ödeme kaydedildi.", "success")
     except ValueError as hata:
-        flash(str(hata))
+        flash(str(hata), "danger")
     except pyodbc.Error:
-        flash("Ödeme kaydedilemedi.")
+        flash("Ödeme kaydedilemedi.", "danger")
     return redirect(url_for("ceza_detay", ceza_id=ceza_id))
 
 
@@ -1043,7 +1043,7 @@ def ceza_itiraz(ceza_id):
     durum = request.form.get("objection_status")
     if durum in ITIRAZ_DURUMLARI:
         calistir("UPDATE TrafficFines SET objection_status = ? WHERE id = ?", (durum, ceza_id))
-        flash("İtiraz durumu güncellendi.")
+        flash("İtiraz durumu güncellendi.", "success")
     return redirect(url_for("ceza_detay", ceza_id=ceza_id))
 
 
@@ -1177,12 +1177,12 @@ def kayit_formu(ekle, sayfa):
         abort(403)
     try:
         ekle()
-        flash("Kayıt eklendi.")
+        flash("Kayıt eklendi.", "success")
         return redirect(url_for(sayfa))
     except ValueError as hata:
-        flash(str(hata))
+        flash(str(hata), "danger")
     except (KeyError, pyodbc.Error):
-        flash("Kayıt eklenemedi. Alanları ve kaydın daha önce girilip girilmediğini kontrol edin.")
+        flash("Kayıt eklenemedi. Alanları ve kaydın daha önce girilip girilmediğini kontrol edin.", "danger")
     return None
 
 
@@ -1286,7 +1286,7 @@ SILINEBILIR = {"sigortalar": "VehicleInsurances", "evraklar": "VehicleDocuments"
 @yetkili_gerekli
 def kayit_sil(sayfa, kayit_id):
     calistir(f"DELETE FROM {SILINEBILIR[sayfa]} WHERE id = ?", (kayit_id,))
-    flash("Kayıt silindi.")
+    flash("Kayıt silindi.", "success")
     return redirect(url_for(sayfa))
 
 
