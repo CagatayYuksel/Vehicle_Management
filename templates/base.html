@@ -20,6 +20,7 @@
                 <li class="nav-item"><a class="nav-link {% if request.endpoint.startswith('bakim') %}active{% endif %}" href="{{ url_for('bakimlar') }}">Bakımlar</a></li>
                 <li class="nav-item"><a class="nav-link {% if request.endpoint.startswith('masraf') %}active{% endif %}" href="{{ url_for('masraflar') }}">Masraflar</a></li>
                 <li class="nav-item"><a class="nav-link {% if request.endpoint.startswith('ceza') %}active{% endif %}" href="{{ url_for('cezalar') }}">Cezalar</a></li>
+                <li class="nav-item"><a class="nav-link {% if request.endpoint == 'raporlar' %}active{% endif %}" href="{{ url_for('raporlar') }}">Raporlar</a></li>
             </ul>
             <form method="post" action="{{ url_for('cikis') }}" class="d-flex align-items-center gap-3">
                 <span class="navbar-text">
