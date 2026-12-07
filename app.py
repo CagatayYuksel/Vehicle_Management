@@ -184,6 +184,7 @@ def ana_sayfa():
     return render_template("ozet.html", arac_durumu=arac_durumu, kiradakiler=kiradakiler,
                            rezervasyonlar=rezervasyon_listesi, bakimlar=bakim_listesi, cezalar=ceza_listesi,
                            ceza_toplam=sum(c.kalan for c in ceza_listesi),
+                           belgeler=sorgula(BITEN_BELGE_SQL), belge_turleri={**SIGORTA_TURLERI, **EVRAK_TURLERI},
                            durumlar=REZERVASYON_DURUMLARI, bugun=date.today())
 
 
@@ -255,7 +256,7 @@ def arac_sil(arac_id):
         flash("Araç silindi.")
     except pyodbc.IntegrityError:
         # Yabanci anahtar: bagli sozlesme, bakim, gider veya ceza varsa silinemez
-        flash("Bu araca bağlı kayıtlar (sözleşme, bakım, gider veya ceza) olduğu için silinemez.")
+        flash("Bu araca bağlı kayıtlar (sözleşme, bakım, gider, ceza, sigorta, evrak veya rota) olduğu için silinemez.")
     return redirect(url_for("araclar"))
 
 
@@ -1130,6 +1131,163 @@ def raporlar():
         en_iyi=arac_raporu[:10], en_kotu=arac_raporu[::-1][:10],
         # Cubuk genisligi en buyuk aylik tutara oranlanir (0'a bolme olmasin diye en az 1)
         en_buyuk=max([1] + [max(a.gelir, a.maliyet) for a in aylik]))
+
+
+# ---------- Sigorta, evrak ve rota ----------
+SIGORTA_TURLERI = {"TRAFIK": "Trafik sigortası", "KASKO": "Kasko"}
+EVRAK_TURLERI = {"RUHSAT": "Ruhsat", "MUAYENE": "Muayene", "EMISYON": "Egzoz emisyon", "DIGER": "Diğer"}
+
+# Her arac ve tur icin en gec biten kayda bakilir; yenilenmis eski police uyari vermez
+BITEN_BELGE_SQL = """
+    SELECT v.plate, x.tur, x.bitis FROM (
+        SELECT vehicle_id, insurance_type AS tur, MAX(end_date) AS bitis
+        FROM VehicleInsurances GROUP BY vehicle_id, insurance_type
+        UNION ALL
+        SELECT vehicle_id, document_type, MAX(expiry_date)
+        FROM VehicleDocuments WHERE expiry_date IS NOT NULL GROUP BY vehicle_id, document_type) x
+    JOIN Vehicles v ON v.id = x.vehicle_id
+    WHERE x.bitis <= DATEADD(DAY, 30, CAST(SYSDATETIME() AS DATE))
+    ORDER BY x.bitis
+"""
+
+
+def gun_oku(alan, zorunlu=True):
+    """Gelecek tarih olabilen alanlar icin (police bitisi gibi)."""
+    metin = request.form.get(alan, "")
+    if not metin and not zorunlu:
+        return None
+    try:
+        return datetime.strptime(metin, "%Y-%m-%d").date()
+    except ValueError:
+        raise ValueError("Tarih alanlarını kontrol edin.")
+
+
+def metin_oku(alan, uzunluk, zorunlu=False):
+    deger = request.form.get(alan, "").strip()[:uzunluk]
+    if zorunlu and not deger:
+        raise ValueError("Zorunlu alanları doldurun.")
+    return deger or None
+
+
+def kayit_formu(ekle, sayfa):
+    """POST ise yetkiyi denetleyip kaydi ekler. Basariliysa yonlendirme, degilse None dondurur."""
+    if request.method != "POST":
+        return None
+    if not session.get("yetkili"):
+        abort(403)
+    try:
+        ekle()
+        flash("Kayıt eklendi.")
+        return redirect(url_for(sayfa))
+    except ValueError as hata:
+        flash(str(hata))
+    except (KeyError, pyodbc.Error):
+        flash("Kayıt eklenemedi. Alanları ve kaydın daha önce girilip girilmediğini kontrol edin.")
+    return None
+
+
+@app.route('/sigortalar', methods=["GET", "POST"])
+def sigortalar():
+    def ekle():
+        tur = request.form.get("insurance_type")
+        if tur not in SIGORTA_TURLERI:
+            raise ValueError("Sigorta türü seçin.")
+        arac_id = int(request.form["vehicle_id"])
+        bas, bit = gun_oku("start_date"), gun_oku("end_date")
+        if bit <= bas:
+            raise ValueError("Bitiş tarihi başlangıçtan sonra olmalı.")
+        degerler = (arac_id, tur, metin_oku("company", 100, True), metin_oku("policy_number", 50, True),
+                    bas, bit, para_oku("premium"))
+        with islem() as cursor:
+            # Ayni aracta ayni turden donemi cakisan ikinci police olamaz
+            cursor.execute("SELECT COUNT(*) FROM VehicleInsurances WITH (UPDLOCK, HOLDLOCK) "
+                           "WHERE vehicle_id = ? AND insurance_type = ? AND start_date < ? AND end_date > ?",
+                           (arac_id, tur, bit, bas))
+            if cursor.fetchone()[0]:
+                raise ValueError("Bu aracın bu dönemde aynı türden poliçesi var.")
+            cursor.execute("INSERT INTO VehicleInsurances (vehicle_id, insurance_type, company, policy_number, "
+                           "start_date, end_date, premium) VALUES (?, ?, ?, ?, ?, ?, ?)", degerler)
+
+    yonlendirme = kayit_formu(ekle, "sigortalar")
+    if yonlendirme:
+        return yonlendirme
+    arama = request.args.get("q", "").strip()
+    satirlar = sorgula("""
+        SELECT s.*, v.plate FROM VehicleInsurances s
+        JOIN Vehicles v ON v.id = s.vehicle_id
+        WHERE v.plate LIKE ? ORDER BY s.end_date, v.plate
+    """, (f"%{arama}%",))
+    return render_template("sigortalar.html", kayitlar=satirlar, arama=arama, f=request.form,
+                           araclar=arac_secenekleri(), turler=SIGORTA_TURLERI, bugun=date.today())
+
+
+@app.route('/evraklar', methods=["GET", "POST"])
+def evraklar():
+    def ekle():
+        tur = request.form.get("document_type")
+        if tur not in EVRAK_TURLERI:
+            raise ValueError("Evrak türü seçin.")
+        verilis, bitis = gun_oku("issue_date"), gun_oku("expiry_date", zorunlu=False)
+        if bitis and bitis <= verilis:
+            raise ValueError("Geçerlilik tarihi veriliş tarihinden sonra olmalı.")
+        calistir("INSERT INTO VehicleDocuments (vehicle_id, document_type, document_number, issue_date, "
+                 "expiry_date, notes) VALUES (?, ?, ?, ?, ?, ?)",
+                 (int(request.form["vehicle_id"]), tur, metin_oku("document_number", 50), verilis, bitis,
+                  metin_oku("notes", 500)))
+
+    yonlendirme = kayit_formu(ekle, "evraklar")
+    if yonlendirme:
+        return yonlendirme
+    arama = request.args.get("q", "").strip()
+    satirlar = sorgula("""
+        SELECT e.*, v.plate FROM VehicleDocuments e
+        JOIN Vehicles v ON v.id = e.vehicle_id
+        WHERE v.plate LIKE ? ORDER BY v.plate, e.document_type, e.issue_date DESC
+    """, (f"%{arama}%",))
+    return render_template("evraklar.html", kayitlar=satirlar, arama=arama, f=request.form,
+                           araclar=arac_secenekleri(), turler=EVRAK_TURLERI, bugun=date.today())
+
+
+@app.route('/rotalar', methods=["GET", "POST"])
+def rotalar():
+    def ekle():
+        arac_id = int(request.form["vehicle_id"])
+        bas_km, son_km = int(request.form["start_km"]), int(request.form["end_km"])
+        if not 0 <= bas_km <= son_km < 10_000_000:
+            raise ValueError("Bitiş km'si başlangıç km'sinden küçük olamaz.")
+        degerler = (arac_id, tarih_oku("trip_date"), metin_oku("origin", 100, True),
+                    metin_oku("destination", 100, True), bas_km, son_km, metin_oku("purpose", 200))
+        # Yolculuk kaydi ve aracin guncel km'si birlikte degisir
+        with islem() as cursor:
+            cursor.execute("INSERT INTO VehicleTrips (vehicle_id, trip_date, origin, destination, start_km, "
+                           "end_km, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)", degerler)
+            cursor.execute("UPDATE Vehicles SET current_km = ?, updated_at = SYSDATETIME() "
+                           "WHERE id = ? AND current_km < ?", (son_km, arac_id, son_km))
+
+    yonlendirme = kayit_formu(ekle, "rotalar")
+    if yonlendirme:
+        return yonlendirme
+    arama = request.args.get("q", "").strip()
+    satirlar = sorgula("""
+        SELECT t.*, v.plate FROM VehicleTrips t
+        JOIN Vehicles v ON v.id = t.vehicle_id
+        WHERE v.plate LIKE ? ORDER BY t.trip_date DESC, t.id DESC
+    """, (f"%{arama}%",))
+    return render_template("rotalar.html", kayitlar=satirlar, arama=arama, f=request.form,
+                           araclar=arac_secenekleri(), toplam_km=sum(t.distance_km for t in satirlar),
+                           bugun=date.today())
+
+
+# Yanlis girilen kaydi silmek icin; tablo adi kullanicidan degil bu sozlukten gelir
+SILINEBILIR = {"sigortalar": "VehicleInsurances", "evraklar": "VehicleDocuments", "rotalar": "VehicleTrips"}
+
+
+@app.route('/<any(sigortalar, evraklar, rotalar):sayfa>/<int:kayit_id>/sil', methods=["POST"])
+@yetkili_gerekli
+def kayit_sil(sayfa, kayit_id):
+    calistir(f"DELETE FROM {SILINEBILIR[sayfa]} WHERE id = ?", (kayit_id,))
+    flash("Kayıt silindi.")
+    return redirect(url_for(sayfa))
 
 
 if __name__ == '__main__':

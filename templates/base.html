@@ -34,6 +34,9 @@
                     ('bakimlar', 'wrench', 'Bakımlar', sayfa.startswith('bakim')),
                     ('masraflar', 'receipt', 'Masraflar', sayfa.startswith('masraf')),
                     ('cezalar', 'exclamation-triangle', 'Cezalar', sayfa.startswith('ceza')),
+                    ('sigortalar', 'shield-check', 'Sigorta', sayfa == 'sigortalar'),
+                    ('evraklar', 'folder2-open', 'Evraklar', sayfa == 'evraklar'),
+                    ('rotalar', 'signpost-split', 'Rotalar', sayfa == 'rotalar'),
                     ('raporlar', 'bar-chart', 'Raporlar', sayfa == 'raporlar')] %}
                 <li class="nav-item"><a class="nav-link {% if secili %}active{% endif %}" href="{{ url_for(adres) }}"><i class="bi bi-{{ ikon }}"></i>{{ ad }}</a></li>
                 {% endfor %}

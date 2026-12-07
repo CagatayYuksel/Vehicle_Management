@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block baslik %}Sigortalar - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<h1 class="h3 mb-3">Sigorta ve kasko <span class="badge text-bg-secondary">{{ kayitlar|length }}</span></h1>
+
+{% if session.yetkili %}
+<form method="post" class="card card-body shadow-sm mb-3">
+    <div class="row g-2">
+        <div class="col-md-3"><label class="form-label">Araç</label>
+            <select class="form-select" name="vehicle_id" required>
+                <option value="">Seçin...</option>
+                {% for a in araclar %}<option value="{{ a.id }}" {% if f.vehicle_id == a.id|string %}selected{% endif %}>{{ a.plate }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-3"><label class="form-label">Tür</label>
+            <select class="form-select" name="insurance_type" required>
+                {% for kod, ad in turler.items() %}<option value="{{ kod }}" {% if f.insurance_type == kod %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-3"><label class="form-label">Sigorta şirketi</label>
+            <input class="form-control" name="company" maxlength="100" value="{{ f.company or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label">Poliçe no</label>
+            <input class="form-control" name="policy_number" maxlength="50" value="{{ f.policy_number or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label">Başlangıç</label>
+            <input class="form-control" type="date" name="start_date" value="{{ f.start_date or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label">Bitiş</label>
+            <input class="form-control" type="date" name="end_date" value="{{ f.end_date or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label">Prim (₺)</label>
+            <input class="form-control" type="number" min="0.01" step="0.01" name="premium" value="{{ f.premium or '' }}" required></div>
+        <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100">Poliçe ekle</button></div>
+    </div>
+</form>
+{% endif %}
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-auto"><button class="btn btn-outline-primary">Ara</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Plaka</th><th>Tür</th><th>Şirket</th><th>Poliçe no</th><th>Başlangıç</th><th>Bitiş</th><th class="text-end">Prim</th>
+                    {% if session.yetkili %}<th></th>{% endif %}</tr>
+            </thead>
+            <tbody>
+                {% for k in kayitlar %}
+                <tr>
+                    <td class="text-nowrap">{{ k.plate }}</td>
+                    <td>{{ turler[k.insurance_type] }}</td>
+                    <td>{{ k.company }}</td>
+                    <td>{{ k.policy_number }}</td>
+                    <td>{{ k.start_date.strftime('%d.%m.%Y') }}</td>
+                    <td class="{{ 'text-danger fw-semibold' if k.end_date < bugun }}">{{ k.end_date.strftime('%d.%m.%Y') }}</td>
+                    <td class="text-end text-nowrap">{{ k.premium|para }}</td>
+                    {% if session.yetkili %}
+                    <td class="text-end">
+                        <form method="post" action="{{ url_for('kayit_sil', sayfa='sigortalar', kayit_id=k.id) }}" onsubmit="return confirm('Bu poliçe silinsin mi?')">
+                            <button class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">Poliçe kaydı yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

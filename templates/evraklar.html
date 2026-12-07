@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block baslik %}Evraklar - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<h1 class="h3 mb-3">Araç evrakları <span class="badge text-bg-secondary">{{ kayitlar|length }}</span></h1>
+
+{% if session.yetkili %}
+<form method="post" class="card card-body shadow-sm mb-3">
+    <div class="row g-2">
+        <div class="col-md-4"><label class="form-label">Araç</label>
+            <select class="form-select" name="vehicle_id" required>
+                <option value="">Seçin...</option>
+                {% for a in araclar %}<option value="{{ a.id }}" {% if f.vehicle_id == a.id|string %}selected{% endif %}>{{ a.plate }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-4"><label class="form-label">Evrak türü</label>
+            <select class="form-select" name="document_type" required>
+                {% for kod, ad in turler.items() %}<option value="{{ kod }}" {% if f.document_type == kod %}selected{% endif %}>{{ ad }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-4"><label class="form-label">Belge no</label>
+            <input class="form-control" name="document_number" maxlength="50" value="{{ f.document_number or '' }}"></div>
+        <div class="col-md-3"><label class="form-label">Veriliş tarihi</label>
+            <input class="form-control" type="date" name="issue_date" value="{{ f.issue_date or '' }}" required></div>
+        <div class="col-md-3"><label class="form-label">Geçerlilik sonu</label>
+            <input class="form-control" type="date" name="expiry_date" value="{{ f.expiry_date or '' }}"></div>
+        <div class="col-md-4"><label class="form-label">Not</label>
+            <input class="form-control" name="notes" maxlength="500" value="{{ f.notes or '' }}"></div>
+        <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Evrak ekle</button></div>
+    </div>
+</form>
+{% endif %}
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-auto"><button class="btn btn-outline-primary">Ara</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Plaka</th><th>Tür</th><th>Belge no</th><th>Veriliş</th><th>Geçerlilik sonu</th><th>Not</th>
+                    {% if session.yetkili %}<th></th>{% endif %}</tr>
+            </thead>
+            <tbody>
+                {% for k in kayitlar %}
+                <tr>
+                    <td class="text-nowrap">{{ k.plate }}</td>
+                    <td>{{ turler[k.document_type] }}</td>
+                    <td>{{ k.document_number or '-' }}</td>
+                    <td>{{ k.issue_date.strftime('%d.%m.%Y') }}</td>
+                    <td class="{{ 'text-danger fw-semibold' if k.expiry_date and k.expiry_date < bugun }}">{{ k.expiry_date.strftime('%d.%m.%Y') if k.expiry_date else 'Süresiz' }}</td>
+                    <td>{{ k.notes or '-' }}</td>
+                    {% if session.yetkili %}
+                    <td class="text-end">
+                        <form method="post" action="{{ url_for('kayit_sil', sayfa='evraklar', kayit_id=k.id) }}" onsubmit="return confirm('Bu evrak silinsin mi?')">
+                            <button class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Evrak kaydı yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

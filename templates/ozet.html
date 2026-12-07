@@ -73,6 +73,21 @@
             </ul>
         </div>
     </div>
+    <div class="col-12 order-last">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-semibold">Süresi biten veya 30 gün içinde bitecek sigorta ve evraklar ({{ belgeler|length }})</div>
+            <ul class="list-group list-group-flush">
+                {% for b in belgeler[:8] %}
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>{{ b.plate }} · {{ belge_turleri[b.tur] }}</span>
+                    <span class="{{ 'text-danger' if b.bitis < bugun else 'text-muted' }}">{{ b.bitis.strftime('%d.%m.%Y') }}</span>
+                </li>
+                {% else %}
+                <li class="list-group-item text-muted">Uyarı gerektiren sigorta veya evrak yok.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
     <div class="col-xl-6">
         <div class="card shadow-sm border-0 h-100">
             <div class="card-header bg-white fw-semibold">Sıradaki bakımlar</div>

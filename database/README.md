@@ -1,7 +1,7 @@
 # Database
 
 Araç ve Filo Yönetimi projesinin SQL Server veritabanı dosyaları burada tutulur.
-Toplamda veri tabanında 17 adet tablo oluşturulmuştur.
+Toplamda veri tabanında 20 adet tablo oluşturulmuştur.
 
 
 1 -	VehicleBrands	Araç markalarını tutar.
@@ -21,3 +21,8 @@ Toplamda veri tabanında 17 adet tablo oluşturulmuştur.
 15 -	VehicleExpenses	Araçlara ait masraf kayıtlarını tutar.
 16 -	Users	Sistem içindeki işletme kullanıcılarına ilişkin kayıtları tutar.
 17 -	RentalPayments	Kira, depozito ve depozito iadesi ödemelerini tutar (RentalPayments.sql ile oluşturulur, hazır veri yoktur).
+18 -	VehicleInsurances	Sigorta ve kasko poliçelerini tutar.
+19 -	VehicleDocuments	Ruhsat, muayene, emisyon gibi araç evraklarını tutar.
+20 -	VehicleTrips	Araçların rota (çıkış, varış, km) kayıtlarını tutar.
+
+18-20 numaralı tablolar sigorta_evrak_rota.sql ile oluşturulur, hazır veri yoktur.

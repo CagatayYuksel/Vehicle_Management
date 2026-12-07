@@ -1,7 +1,6 @@
 # Vehicle_Management
 
-Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçlar, sürücüler, bakımlar, cezalar, sigorta ve kaskolar, evrak işlemleri, ödeme bilgileri, kullanıcı kayıtları ve izlenen rota gibi bilgilerin bir web arayüzünden takip edilmesidir. Bu hedeflerin bir kısmı henüz yapılmadı (aşağıdaki "Planlananlar" bölümüne bakın).
-
+Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçlar, sürücüler, bakımlar, cezalar, sigorta ve kaskolar, evrak işlemleri, ödeme bilgileri, kullanıcı kayıtları ve izlenen rota gibi bilgilerin bir web arayüzünden takip edilmesidir.
 ## Kullanılan teknolojiler
 
 - **Veritabanı:** Microsoft SQL Server
@@ -28,12 +27,14 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 - Raporlar: yıla göre gelir ve maliyet, araç kârlılığı, kategori ve müşteri özetleri, aylık grafik
 - Özet sayfası: araç durumları, kiradaki araçlar, açık rezervasyonlar, ödenmemiş cezalar, sıradaki bakımlar
 - Sol menülü, telefonda da kullanılabilen arayüz
+- Sigorta ve kasko poliçeleri (aynı dönemde aynı türden ikinci poliçe girilemez), araç evrakları, süresi yaklaşanlar için özet uyarısı
+- Rota kayıtları: çıkış, varış, km; mesafe veritabanında hesaplanır ve aracın güncel km'si ilerler
 
 ## Kurulum
 
 Gerekenler: SQL Server, "ODBC Driver 18 for SQL Server", Python 3.
 
-1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql`, `database/RentalPayments.sql`, `database/veri_duzeltme.sql` ve `database/sema_guncelleme.sql` dosyalarını çalıştırın.
+1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql`, `database/RentalPayments.sql`, `database/veri_duzeltme.sql`, `database/sema_guncelleme.sql` ve `database/sigorta_evrak_rota.sql` dosyalarını çalıştırın.
 2. Python paketlerini kurun:
    ```
    pip install flask pyodbc
@@ -55,7 +56,7 @@ Bağlantı ayarı `app.py` içindeki `baglan()` fonksiyonundadır (varsayılan: 
 | Dosya / klasör | Görevi |
 |---|---|
 | `app.py` | Flask uygulaması, sayfalar ve SQL sorguları |
-| `templates/` | HTML şablonları (ortak düzen, giriş, araç, müşteri, rezervasyon, sözleşme, bakım, masraf, ceza, rapor ve özet sayfaları) |
+| `templates/` | HTML şablonları (ortak düzen, giriş, araç, müşteri, rezervasyon, sözleşme, bakım, masraf, ceza, sigorta, evrak, rota, rapor ve özet sayfaları) |
 | `static/stil.css` | Arayüz stili |
 | `database/` | Şema, veri ve tablo açıklamaları |
 | `sifre_ayarla.py` | Kullanıcı şifresi belirleme |
@@ -63,7 +64,7 @@ Bağlantı ayarı `app.py` içindeki `baglan()` fonksiyonundadır (varsayılan: 
 
 ## Veritabanı
 
-Depodaki SQL dosyaları 17 tablo oluşturur. Tabloların açıklamaları: [database/README.md](database/README.md).
+Depodaki SQL dosyaları 20 tablo oluşturur. Tabloların açıklamaları: [database/README.md](database/README.md).
 
 ## İlerleme günlüğü
 
@@ -72,8 +73,8 @@ Depodaki SQL dosyaları 17 tablo oluşturur. Tabloların açıklamaları: [datab
 | 17–18.10.2026 | 16 tablolu veritabanı oluşturuldu, şema ve veri dosyaları yüklendi. Tabloların oluşturulması ve veri eklenmesi uzun süreceği için yapay zeka ile yapıldı. |
 | 23.11.2026 | `app.py` ile veritabanı bağlantısı yapıldı, önce araç sayısı sorgulanarak kontrol edildi. `araclar.html` ile araç bilgileri web sayfasında gösterildi (V1). |
 | 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
-| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Bakım, masraf ve trafik cezası sayfaları eklendi. Ceza kayıtlarının araç, sürücü ve tarihleri bağlı sözleşmelerle uyumlu hale getirildi. Raporlar sayfası eklendi. Rezervasyon kategorileri atanan araçla uyumlu hale getirildi. Arayüz sol menülü tasarıma geçirildi ve özet sayfası eklendi. Yapay zeka desteği alındı. |
+| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Bakım, masraf ve trafik cezası sayfaları eklendi. Ceza kayıtlarının araç, sürücü ve tarihleri bağlı sözleşmelerle uyumlu hale getirildi. Raporlar sayfası eklendi. Rezervasyon kategorileri atanan araçla uyumlu hale getirildi. Arayüz sol menülü tasarıma geçirildi ve özet sayfası eklendi. Sigorta/kasko, evrak ve rota takibi için üç tablo ve sayfaları eklendi. Yapay zeka desteği alındı. |
 
 ## Planlananlar
 
-- Sigorta/kasko, evrak ve rota takibi için tablolar
+- Sigorta, evrak ve rota tablolarına gerçek kayıtların girilmesi

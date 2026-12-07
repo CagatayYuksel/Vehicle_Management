@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block baslik %}Rotalar - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Rota kayıtları <span class="badge text-bg-secondary">{{ kayitlar|length }}</span></h1>
+    <span><strong>Toplam yol:</strong> {{ toplam_km }} km</span>
+</div>
+
+{% if session.yetkili %}
+<form method="post" class="card card-body shadow-sm mb-3">
+    <div class="row g-2">
+        <div class="col-md-4"><label class="form-label">Araç</label>
+            <select class="form-select" name="vehicle_id" required>
+                <option value="">Seçin...</option>
+                {% for a in araclar %}<option value="{{ a.id }}" {% if f.vehicle_id == a.id|string %}selected{% endif %}>{{ a.plate }} ({{ a.current_km }} km)</option>{% endfor %}
+            </select></div>
+        <div class="col-md-4"><label class="form-label">Çıkış yeri</label>
+            <input class="form-control" name="origin" maxlength="100" value="{{ f.origin or '' }}" required></div>
+        <div class="col-md-4"><label class="form-label">Varış yeri</label>
+            <input class="form-control" name="destination" maxlength="100" value="{{ f.destination or '' }}" required></div>
+        <div class="col-md-2"><label class="form-label">Tarih</label>
+            <input class="form-control" type="date" name="trip_date" max="{{ bugun }}" value="{{ f.trip_date or bugun }}" required></div>
+        <div class="col-md-2"><label class="form-label">Başlangıç km</label>
+            <input class="form-control" type="number" min="0" name="start_km" value="{{ f.start_km or '' }}" required></div>
+        <div class="col-md-2"><label class="form-label">Bitiş km</label>
+            <input class="form-control" type="number" min="0" name="end_km" value="{{ f.end_km or '' }}" required></div>
+        <div class="col-md-4"><label class="form-label">Amaç</label>
+            <input class="form-control" name="purpose" maxlength="200" value="{{ f.purpose or '' }}"></div>
+        <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Rota ekle</button></div>
+    </div>
+</form>
+{% endif %}
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3"><input class="form-control" name="q" value="{{ arama }}" placeholder="Plaka ara"></div>
+    <div class="col-auto"><button class="btn btn-outline-primary">Ara</button></div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Tarih</th><th>Plaka</th><th>Çıkış</th><th>Varış</th><th class="text-end">Km (başlangıç - bitiş)</th><th class="text-end">Mesafe</th><th>Amaç</th>
+                    {% if session.yetkili %}<th></th>{% endif %}</tr>
+            </thead>
+            <tbody>
+                {% for k in kayitlar %}
+                <tr>
+                    <td>{{ k.trip_date.strftime('%d.%m.%Y') }}</td>
+                    <td class="text-nowrap">{{ k.plate }}</td>
+                    <td>{{ k.origin }}</td>
+                    <td>{{ k.destination }}</td>
+                    <td class="text-end">{{ k.start_km }} - {{ k.end_km }}</td>
+                    <td class="text-end text-nowrap">{{ k.distance_km }} km</td>
+                    <td>{{ k.purpose or '-' }}</td>
+                    {% if session.yetkili %}
+                    <td class="text-end">
+                        <form method="post" action="{{ url_for('kayit_sil', sayfa='rotalar', kayit_id=k.id) }}" onsubmit="return confirm('Bu rota kaydı silinsin mi?')">
+                            <button class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">Rota kaydı yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
