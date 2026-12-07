@@ -903,10 +903,10 @@ def ceza_ekle():
                 cursor.execute("""
                     SELECT TOP 1 s.id AS sozlesme_id, d.id AS surucu_id, s.contract_number
                     FROM RentalContracts s
-                    LEFT JOIN RentalContractDrivers d ON d.contract_id = s.id AND d.is_primary_driver = 1
+                    LEFT JOIN RentalContractDrivers d ON d.contract_id = s.id
                     WHERE s.vehicle_id = ? AND CAST(s.start_at AS DATE) <= ?
                       AND (CAST(s.actual_return_at AS DATE) >= ? OR (s.actual_return_at IS NULL AND s.status = 'ACTIVE'))
-                    ORDER BY s.start_at DESC
+                    ORDER BY s.start_at DESC, d.is_primary_driver DESC, d.id
                 """, (arac_id, gun, gun))
                 eslesen = cursor.fetchone()
                 cursor.execute("""
