@@ -19,6 +19,17 @@ FROM dbo.Reservations r
 WHERE (r.status = 'COMPLETED' OR (r.status IN ('PENDING', 'CONFIRMED') AND r.return_at < SYSDATETIME()))
   AND NOT EXISTS (SELECT 1 FROM dbo.RentalContracts s WHERE s.reservation_id = r.id);
 
+-- 3a) Ornek veride suresi gecmis "aktif" sozlesmeler bitmis sayilir.
+--     Tarih siniri: uygulamada sonradan acilan, gercekten gecikmis sozlesmelere dokunulmaz
+UPDATE dbo.RentalContracts SET status = 'COMPLETED'
+WHERE status = 'ACTIVE' AND end_at < '2026-11-01';
+
+-- 3b) Aktif sozlesmesi olmayan arac "kirada" olamaz
+UPDATE v SET status = 'AVAILABLE'
+FROM dbo.Vehicles v
+WHERE v.status = 'RENTED'
+  AND NOT EXISTS (SELECT 1 FROM dbo.RentalContracts s WHERE s.vehicle_id = v.id AND s.status = 'ACTIVE');
+
 -- 3) Bitmis sozlesmede iade tarihi bos olmaz: planlanan bitis alinir;
 --    arac daha once yeniden kiralandiysa sonraki sozlesmenin baslangici alinir
 UPDATE s SET actual_return_at = CASE WHEN n.sonraki < s.end_at THEN n.sonraki ELSE s.end_at END
