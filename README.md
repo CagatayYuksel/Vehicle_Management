@@ -18,6 +18,9 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 - Araç ekleme, düzenleme ve silme (bağlı kaydı olan araç silinemez)
 - Müşteri listesi ve arama, bireysel/kurumsal müşteri ekleme, düzenleme ve silme
 - Müşteri detayında adresler (adres ekleme) ve kiralama sözleşmeleri
+- Rezervasyon: müsait araç arama (çakışan sözleşme ve rezervasyon kontrolü), oluşturma, onay, iptal
+- Teslim: onaylı rezervasyondan sözleşme ve sürücü kaydı (transaction)
+- İade: km kontrolü, geç iadede ek gün ücreti, aracın tekrar müsait olması
 
 ## Kurulum
 
