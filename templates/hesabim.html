@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block baslik %}Rezervasyonlarım - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Rezervasyonlarım</h1>
+    <a class="btn btn-primary" href="{{ url_for('kirala') }}">Araç kirala</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>Araç</th><th>Tarih ve şube</th><th class="text-end">Tutar</th><th>Durum</th><th><span class="visually-hidden">İşlem</span></th></tr></thead>
+            <tbody>
+                {% for r in istekler %}
+                <tr>
+                    <td>{{ r.arac or 'Atanmadı' }}{% if r.plate and r.status == 'CONFIRMED' %} · {{ r.plate }}{% endif %}<div class="small text-muted text-nowrap">{{ r.reservation_number }}</div></td>
+                    <td><span class="text-nowrap">{{ r.pickup_at.strftime('%d.%m.%Y %H:%M') }}</span> - <span class="text-nowrap">{{ r.return_at.strftime('%d.%m.%Y %H:%M') }}</span><div class="small text-muted">{{ r.alis_yeri or '-' }}</div></td>
+                    <td class="text-end text-nowrap">{{ r.estimated_total|para }}</td>
+                    <td><span class="badge text-bg-{{ durumlar[r.status][1] }}">{{ durumlar[r.status][0] }}</span></td>
+                    <td class="text-end">
+                        {% if r.status == 'PENDING' %}
+                        <form method="post" action="{{ url_for('hesabim_iptal', rezervasyon_id=r.id) }}" onsubmit="return confirm('Bu istek iptal edilsin mi?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">İptal et</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Henüz rezervasyonunuz yok. <a href="{{ url_for('kirala') }}">İlk aracınızı seçin</a>.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if kiralamalar %}
+<h2 class="h5">Kiralamalarım</h2>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead class="table-light"><tr><th>Sözleşme</th><th>Plaka</th><th>Başlangıç</th><th>Bitiş</th><th class="text-end">Tutar</th><th>Durum</th></tr></thead>
+            <tbody>
+                {% for s in kiralamalar %}
+                <tr>
+                    <td class="text-nowrap">{{ s.contract_number }}</td>
+                    <td class="text-nowrap">{{ s.plate }}</td>
+                    <td>{{ s.start_at.strftime('%d.%m.%Y') }}</td>
+                    <td>{{ s.end_at.strftime('%d.%m.%Y') }}</td>
+                    <td class="text-end text-nowrap">{{ s.total_amount|para }}</td>
+                    <td><span class="badge text-bg-{{ sozlesme_durumlari[s.status][1] }}">{{ sozlesme_durumlari[s.status][0] }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

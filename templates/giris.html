@@ -9,7 +9,7 @@
     <div class="govde">
         <form method="post">
             <div class="mb-3">
-                <label class="form-label" for="username">Kullanıcı adı</label>
+                <label class="form-label" for="username">Kullanıcı adı veya e-posta</label>
                 <input class="form-control" id="username" name="username" autocomplete="username" required autofocus>
             </div>
             <div class="mb-4">
@@ -18,6 +18,7 @@
             </div>
             <button type="submit" class="btn btn-primary w-100">Giriş yap</button>
         </form>
+        <p class="text-center small text-muted mt-3 mb-0">Araç kiralamak mı istiyorsunuz? <a href="{{ url_for('kayit') }}">Hesap oluşturun</a></p>
     </div>
 </div>
 {% endblock %}

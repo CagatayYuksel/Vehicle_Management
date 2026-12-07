@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block baslik %}Hesap oluştur - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="giris-kutu">
+    <header>
+        <i class="bi bi-person-plus" aria-hidden="true"></i>
+        <h1>Hesap oluştur</h1>
+    </header>
+    <div class="govde">
+        <form method="post">
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label" for="first_name">Ad</label>
+                    <input class="form-control" id="first_name" name="first_name" maxlength="100" autocomplete="given-name" value="{{ f.first_name or '' }}" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label" for="last_name">Soyad</label>
+                    <input class="form-control" id="last_name" name="last_name" maxlength="100" autocomplete="family-name" value="{{ f.last_name or '' }}" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="phone">Telefon</label>
+                    <input class="form-control" id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="{{ f.phone or '' }}" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="email">E-posta</label>
+                    <input class="form-control" id="email" name="email" type="email" maxlength="150" autocomplete="email" value="{{ f.email or '' }}" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="password">Şifre (en az 8 karakter)</label>
+                    <input class="form-control" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="password2">Şifre tekrar</label>
+                    <input class="form-control" id="password2" name="password2" type="password" minlength="8" autocomplete="new-password" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-3">Hesabı oluştur</button>
+        </form>
+        <p class="text-center small text-muted mt-3 mb-0">Hesabınız var mı? <a href="{{ url_for('giris') }}">Giriş yapın</a></p>
+    </div>
+</div>
+{% endblock %}

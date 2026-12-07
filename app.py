@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, flash, abort, session
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 import pyodbc
 
 app = Flask(__name__)
@@ -89,11 +89,22 @@ def form_sayfasi(baslik, arac):
                            yakitlar=YAKITLAR, vitesler=VITESLER, durumlar=DURUMLAR)
 
 
-# Her istekten once calisir: giris yapmayan kullanici yalnizca giris sayfasini gorur.
+GIRISSIZ_SAYFALAR = ("giris", "kayit", "static")
+# Musteri hesabi YALNIZCA bunlari acabilir; listede olmayan her sayfa ona kapalidir.
+MUSTERI_SAYFALARI = GIRISSIZ_SAYFALAR + ("cikis", "kirala", "hesabim", "hesabim_iptal")
+
+
+# Her istekten once calisir: giris ve yetki kontrolu.
 @app.before_request
 def giris_kontrolu():
-    if request.endpoint not in ("giris", "static") and "kullanici_id" not in session:
-        return redirect(url_for("giris"))
+    if "kullanici_id" not in session:
+        if request.endpoint not in GIRISSIZ_SAYFALAR:
+            return redirect(url_for("giris"))
+    elif session.get("musteri_id"):
+        if request.endpoint == "ana_sayfa":
+            return redirect(url_for("hesabim"))
+        if request.endpoint not in MUSTERI_SAYFALARI:
+            abort(403)
 
 
 def yetkili_gerekli(fonksiyon):
@@ -110,19 +121,69 @@ def yetkili_gerekli(fonksiyon):
 def giris():
     if request.method == "POST":
         satirlar = sorgula(
-            "SELECT id, username, password_hash, is_staff FROM Users WHERE username = ? AND is_active = 1",
+            "SELECT id, username, password_hash, is_staff, customer_id, first_name, last_name "
+            "FROM Users WHERE username = ? AND is_active = 1",
             (request.form.get("username", "").strip(),))
         kullanici = satirlar[0] if satirlar else None
         # Sifre duz saklanmaz; girilen sifre, kayitli hash ile karsilastirilir.
         if kullanici and kullanici.password_hash and check_password_hash(
                 kullanici.password_hash, request.form.get("password", "")):
-            session.clear()
-            session["kullanici_id"] = kullanici.id
-            session["kullanici_adi"] = kullanici.username
-            session["yetkili"] = bool(kullanici.is_staff)
-            return redirect(url_for("ana_sayfa"))
+            oturum_ac(kullanici)
+            return redirect(url_for("hesabim" if kullanici.customer_id else "ana_sayfa"))
         flash("Kullanıcı adı veya şifre hatalı.", "danger")
     return render_template("giris.html")
+
+
+def oturum_ac(kullanici):
+    session.clear()
+    session["kullanici_id"] = kullanici.id
+    if kullanici.customer_id:   # musteri hesabi: personel yetkisi olamaz
+        session["musteri_id"] = kullanici.customer_id
+        session["kullanici_adi"] = f"{kullanici.first_name} {kullanici.last_name}"
+        session["yetkili"] = False
+    else:
+        session["kullanici_adi"] = kullanici.username
+        session["yetkili"] = bool(kullanici.is_staff)
+
+
+@app.route('/kayit', methods=["GET", "POST"])
+def kayit():
+    """Musteri kendi hesabini acar. Kullanici adi e-posta adresidir."""
+    if request.method == "POST":
+        alan = lambda ad: request.form.get(ad, "").strip()
+        ad, soyad, telefon, eposta = alan("first_name"), alan("last_name"), alan("phone"), alan("email").lower()
+        sifre = request.form.get("password", "")
+        try:
+            if not (ad and soyad and telefon and "@" in eposta):
+                raise ValueError("Ad, soyad, telefon ve geçerli bir e-posta zorunludur.")
+            if len(ad) > 100 or len(soyad) > 100 or len(telefon) > 30 or len(eposta) > 150:
+                raise ValueError("Girilen bilgilerden biri çok uzun.")
+            if len(sifre) < 8:
+                raise ValueError("Şifre en az 8 karakter olmalı.")
+            if sifre != request.form.get("password2", ""):
+                raise ValueError("Şifreler aynı değil.")
+            # Musteri ve hesabi birlikte olusur. Eski musteri kayitlariyla bilerek eslestirilmez:
+            # baskasinin e-postasini yazan biri onun kiralama gecmisini gorebilirdi.
+            with islem() as cursor:
+                cursor.execute("""
+                    SET NOCOUNT ON;
+                    INSERT INTO Customers (customer_type, first_name, last_name, phone, email, status, created_at)
+                    VALUES ('INDIVIDUAL', ?, ?, ?, ?, 'ACTIVE', SYSDATETIME());
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);
+                """, (ad, soyad, telefon, eposta))
+                musteri_id = cursor.fetchone()[0]
+                cursor.execute("""
+                    INSERT INTO Users (username, email, password_hash, first_name, last_name,
+                                       is_active, is_staff, customer_id)
+                    VALUES (?, ?, ?, ?, ?, 1, 0, ?)
+                """, (eposta, eposta, generate_password_hash(sifre), ad, soyad, musteri_id))
+            flash("Hesabınız oluşturuldu. E-posta adresiniz ve şifrenizle giriş yapın.", "success")
+            return redirect(url_for("giris"))
+        except ValueError as hata:
+            flash(str(hata), "danger")
+        except pyodbc.IntegrityError:
+            flash("Bu e-posta adresiyle kayıt yapılamadı. Hesabınız varsa giriş yapın.", "danger")
+    return render_template("kayit.html", f=request.form)
 
 
 @app.route('/cikis', methods=["POST"])
@@ -398,6 +459,7 @@ def musteri_sil(musteri_id):
     try:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM CustomerAddresses WHERE customer_id = ?", (musteri_id,))
+        cursor.execute("DELETE FROM Users WHERE customer_id = ?", (musteri_id,))   # varsa giris hesabi
         cursor.execute("DELETE FROM Customers WHERE id = ?", (musteri_id,))
         conn.commit()
         flash("Müşteri silindi.", "success")
@@ -530,33 +592,15 @@ def rezervasyon_ekle():
     sonuclar, gun = None, None
     try:
         if f.get("pickup_at") and f.get("return_at") and f.get("category_id"):
-            alis = datetime.strptime(f["pickup_at"], "%Y-%m-%dT%H:%M")
-            iade = datetime.strptime(f["return_at"], "%Y-%m-%dT%H:%M")
-            if iade <= alis:
-                raise ValueError("İade tarihi alış tarihinden sonra olmalı.")
+            kategori_id, alis, iade = arama_oku(f)
             if alis.date() < datetime.now().date():
                 raise ValueError("Alış tarihi geçmişte olamaz.")
-            kategori_id = int(f["category_id"])
             gun = gun_sayisi(alis, iade)
             sonuclar = musait_araclar(kategori_id, alis, iade)
 
             if request.method == "POST":
-                arac = next((a for a in sonuclar if str(a.id) == f.get("vehicle_id")), None)
-                if not arac:
-                    raise ValueError("Seçilen araç bu tarihlerde müsait değil.")
-                with islem() as cursor:
-                    numara = yeni_numara(cursor, "Reservations", "reservation_number", "RSV")
-                    cursor.execute("""
-                        SET NOCOUNT ON;
-                        INSERT INTO Reservations (reservation_number, customer_id, vehicle_category_id,
-                            vehicle_id, pickup_location_id, return_location_id, pickup_at, return_at,
-                            estimated_total, status, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', SYSDATETIME());
-                        SELECT CAST(SCOPE_IDENTITY() AS INT);
-                    """, (numara, int(f["customer_id"]), kategori_id, arac.id,
-                          int(f["pickup_location_id"]), int(f["return_location_id"]),
-                          alis, iade, gun * arac.daily_price))
-                    yeni_id = cursor.fetchone()[0]
+                arac = secilen_arac(sonuclar, f)
+                yeni_id, numara = rezervasyon_kaydet(int(f["customer_id"]), kategori_id, arac, f, alis, iade)
                 flash(f"{numara} numaralı rezervasyon oluşturuldu.", "success")
                 return redirect(url_for("rezervasyon_detay", rezervasyon_id=yeni_id))
     except ValueError as hata:
@@ -568,8 +612,134 @@ def rezervasyon_ekle():
         "rezervasyon_yeni.html", f=f, sonuclar=sonuclar, gun=gun,
         musteriler=sorgula("SELECT id, COALESCE(company_name, first_name + ' ' + last_name) AS ad "
                            "FROM Customers WHERE status = 'ACTIVE' ORDER BY ad"),
-        kategoriler=sorgula("SELECT id, name FROM VehicleCategories ORDER BY sort_order"),
-        lokasyonlar=sorgula("SELECT id, name, city FROM Locations WHERE is_active = 1 ORDER BY city, name"))
+        **arama_secenekleri())
+
+
+def arama_secenekleri():
+    return {"kategoriler": sorgula("SELECT id, name FROM VehicleCategories ORDER BY sort_order"),
+            "lokasyonlar": sorgula("SELECT id, name, city FROM Locations WHERE is_active = 1 ORDER BY city, name")}
+
+
+def arama_oku(f):
+    """Arac arama formundan kategori ve tarih araligini okur."""
+    alis = datetime.strptime(f["pickup_at"], "%Y-%m-%dT%H:%M")
+    iade = datetime.strptime(f["return_at"], "%Y-%m-%dT%H:%M")
+    if iade <= alis:
+        raise ValueError("İade tarihi alış tarihinden sonra olmalı.")
+    return int(f["category_id"]), alis, iade
+
+
+def secilen_arac(sonuclar, f):
+    arac = next((a for a in sonuclar if str(a.id) == f.get("vehicle_id")), None)
+    if not arac:
+        raise ValueError("Seçilen araç bu tarihlerde müsait değil.")
+    return arac
+
+
+def rezervasyon_kaydet(musteri_id, kategori_id, arac, f, alis, iade, bekleyen_siniri=None):
+    """Bekleyen rezervasyon olusturur; (id, numara) dondurur."""
+    with islem() as cursor:
+        # yeni_numara tabloyu kilitledigi icin asagidaki kontroller ayni anda gelen istekte de gecerlidir
+        numara = yeni_numara(cursor, "Reservations", "reservation_number", "RSV")
+        cursor.execute(MUSAIT_ARAC_SQL, (kategori_id, iade, alis, iade, alis, 0))
+        if arac.id not in [satir.id for satir in cursor.fetchall()]:
+            raise ValueError("Seçilen araç bu tarihlerde müsait değil.")
+        if bekleyen_siniri:
+            cursor.execute("SELECT COUNT(*) FROM Reservations WHERE customer_id = ? AND status = 'PENDING'",
+                           (musteri_id,))
+            if cursor.fetchone()[0] >= bekleyen_siniri:
+                raise ValueError(f"Onay bekleyen en fazla {bekleyen_siniri} isteğiniz olabilir.")
+        cursor.execute("""
+            SET NOCOUNT ON;
+            INSERT INTO Reservations (reservation_number, customer_id, vehicle_category_id,
+                vehicle_id, pickup_location_id, return_location_id, pickup_at, return_at,
+                estimated_total, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', SYSDATETIME());
+            SELECT CAST(SCOPE_IDENTITY() AS INT);
+        """, (numara, musteri_id, kategori_id, arac.id,
+              int(f["pickup_location_id"]), int(f["return_location_id"]),
+              alis, iade, gun_sayisi(alis, iade) * arac.daily_price))
+        return cursor.fetchone()[0], numara
+
+
+# ---------- Musteri sayfalari ----------
+BEKLEYEN_SINIRI = 3   # onaylanmamis istekler de araci ayirdigi icin sinirlanir
+
+
+def musteri_oturumu():
+    """Musteri sayfalari yalnizca musteri hesabina aciktir."""
+    musteri_id = session.get("musteri_id")
+    if not musteri_id:
+        abort(403)
+    return musteri_id
+
+
+@app.route('/kirala', methods=["GET", "POST"])
+def kirala():
+    musteri_id = musteri_oturumu()
+    f = request.form if request.method == "POST" else request.args
+    sonuclar, gun = None, None
+    try:
+        if f.get("pickup_at") and f.get("return_at") and f.get("category_id"):
+            kategori_id, alis, iade = arama_oku(f)
+            if alis <= datetime.now():
+                raise ValueError("Alış zamanı ileri bir tarih olmalı.")
+            gun = gun_sayisi(alis, iade)
+            sonuclar = musait_araclar(kategori_id, alis, iade)
+
+            if request.method == "POST":
+                if not sorgula("SELECT 1 FROM Customers WHERE id = ? AND status = 'ACTIVE'", (musteri_id,)):
+                    raise ValueError("Hesabınız pasif durumda. Lütfen firmayla iletişime geçin.")
+                arac = secilen_arac(sonuclar, f)
+                _, numara = rezervasyon_kaydet(musteri_id, kategori_id, arac, f, alis, iade, BEKLEYEN_SINIRI)
+                flash(f"{numara} numaralı isteğiniz alındı. Firma onaylayınca durumu burada görünecek.", "success")
+                return redirect(url_for("hesabim"))
+    except ValueError as hata:
+        flash(str(hata), "danger")
+    except (KeyError, pyodbc.Error):
+        flash("İstek gönderilemedi. Alanları kontrol edin.", "danger")
+    return render_template("kirala.html", f=f, sonuclar=sonuclar, gun=gun, **arama_secenekleri())
+
+
+@app.route('/hesabim')
+def hesabim():
+    # Tum sorgular oturumdaki musteri numarasiyla suzulur; adresten numara alinmaz
+    musteri_id = musteri_oturumu()
+    istekler = sorgula("""
+        SELECT r.id, r.reservation_number, r.pickup_at, r.return_at, r.estimated_total, r.status,
+               b.name + ' ' + m.name AS arac, v.plate, a.name AS alis_yeri
+        FROM Reservations r
+        LEFT JOIN Vehicles v ON v.id = r.vehicle_id
+        LEFT JOIN VehicleModels m ON m.id = v.model_id
+        LEFT JOIN VehicleBrands b ON b.id = m.brand_id
+        LEFT JOIN Locations a ON a.id = r.pickup_location_id
+        WHERE r.customer_id = ?
+        ORDER BY r.pickup_at DESC
+    """, (musteri_id,))
+    kiralamalar = sorgula("""
+        SELECT s.contract_number, v.plate, s.start_at, s.end_at, s.total_amount, s.status
+        FROM RentalContracts s
+        JOIN Vehicles v ON v.id = s.vehicle_id
+        WHERE s.customer_id = ?
+        ORDER BY s.start_at DESC
+    """, (musteri_id,))
+    return render_template("hesabim.html", istekler=istekler, kiralamalar=kiralamalar,
+                           durumlar=REZERVASYON_DURUMLARI, sozlesme_durumlari=SOZLESME_DURUMLARI)
+
+
+@app.route('/hesabim/rezervasyon/<int:rezervasyon_id>/iptal', methods=["POST"])
+def hesabim_iptal(rezervasyon_id):
+    musteri_id = musteri_oturumu()
+    with islem() as cursor:
+        # customer_id sarti sayesinde baskasinin kaydi degistirilemez
+        cursor.execute("UPDATE Reservations SET status = 'CANCELLED' "
+                       "WHERE id = ? AND customer_id = ? AND status = 'PENDING'", (rezervasyon_id, musteri_id))
+        degisen = cursor.rowcount
+    if degisen:
+        flash("İsteğiniz iptal edildi.", "success")
+    else:
+        flash("Yalnızca onay bekleyen kendi isteğinizi iptal edebilirsiniz.", "danger")
+    return redirect(url_for("hesabim"))
 
 
 @app.route('/rezervasyonlar/<int:rezervasyon_id>')

@@ -30,11 +30,14 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 - Sigorta ve kasko poliçeleri (aynı dönemde aynı türden ikinci poliçe girilemez), araç evrakları, süresi yaklaşanlar için özet uyarısı
 - Rota kayıtları: çıkış, varış, km; mesafe veritabanında hesaplanır ve aracın güncel km'si ilerler
 
+- Müşteri hesabı: e-posta ile kayıt ve giriş, müsait araç arayıp rezervasyon isteği gönderme, kendi rezervasyon ve kiralamalarını görme, onay bekleyen isteği iptal etme
+- Müşteri hesabı personel sayfalarını açamaz; istekler "Bekliyor" olarak gelir, onay ve teslimi personel yapar (en fazla 3 bekleyen istek, çevrim içi ödeme yok)
+
 ## Kurulum
 
 Gerekenler: SQL Server, "ODBC Driver 18 for SQL Server", Python 3.
 
-1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql`, `database/RentalPayments.sql`, `database/veri_duzeltme.sql`, `database/sema_guncelleme.sql` ve `database/sigorta_evrak_rota.sql` dosyalarını çalıştırın.
+1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql`, `database/RentalPayments.sql`, `database/veri_duzeltme.sql`, `database/sema_guncelleme.sql`, `database/sigorta_evrak_rota.sql` ve `database/musteri_girisi.sql` dosyalarını çalıştırın.
 2. Python paketlerini kurun:
    ```
    pip install flask pyodbc
@@ -73,7 +76,7 @@ Depodaki SQL dosyaları 20 tablo oluşturur. Tabloların açıklamaları: [datab
 | 17–18.10.2026 | 16 tablolu veritabanı oluşturuldu, şema ve veri dosyaları yüklendi. Tabloların oluşturulması ve veri eklenmesi uzun süreceği için yapay zeka ile yapıldı. |
 | 23.11.2026 | `app.py` ile veritabanı bağlantısı yapıldı, önce araç sayısı sorgulanarak kontrol edildi. `araclar.html` ile araç bilgileri web sayfasında gösterildi (V1). |
 | 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
-| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Bakım, masraf ve trafik cezası sayfaları eklendi. Ceza kayıtlarının araç, sürücü ve tarihleri bağlı sözleşmelerle uyumlu hale getirildi. Raporlar sayfası eklendi. Rezervasyon kategorileri atanan araçla uyumlu hale getirildi. Arayüz sol menülü tasarıma geçirildi ve özet sayfası eklendi. Sigorta/kasko, evrak ve rota takibi için üç tablo ve sayfaları eklendi. Sıfırdan kurulumda süresi geçmiş sözleşmelerin ve yanlış "kirada" araçların kalması düzeltildi. Arayüz koyu temaya geçirildi, özet sayfasına filo durumu halka grafiği ve aylık gelir/maliyet grafiği eklendi, hata ve başarı mesajları ayrıldı, form alanlarının etiket eksikleri giderildi. Yapay zeka desteği alındı. |
+| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Bakım, masraf ve trafik cezası sayfaları eklendi. Ceza kayıtlarının araç, sürücü ve tarihleri bağlı sözleşmelerle uyumlu hale getirildi. Raporlar sayfası eklendi. Rezervasyon kategorileri atanan araçla uyumlu hale getirildi. Arayüz sol menülü tasarıma geçirildi ve özet sayfası eklendi. Sigorta/kasko, evrak ve rota takibi için üç tablo ve sayfaları eklendi. Sıfırdan kurulumda süresi geçmiş sözleşmelerin ve yanlış "kirada" araçların kalması düzeltildi. Arayüz koyu temaya geçirildi, özet sayfasına filo durumu halka grafiği ve aylık gelir/maliyet grafiği eklendi, hata ve başarı mesajları ayrıldı, form alanlarının etiket eksikleri giderildi. Müşteri kaydı ve girişi, müşterinin rezervasyon isteği ve "Rezervasyonlarım" sayfaları eklendi; müşteri hesabına personel sayfaları kapatıldı. Yapay zeka desteği alındı. |
 
 ## Planlananlar
 

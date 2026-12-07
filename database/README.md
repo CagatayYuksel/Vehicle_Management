@@ -19,7 +19,7 @@ Toplamda veri tabanında 20 adet tablo oluşturulmuştur.
 13 -	TrafficFines	Araçlarla ilişkili trafik cezalarını tutar.
 14 -	FinePayments	Trafik cezası ödeme kayıtlarını tutar.
 15 -	VehicleExpenses	Araçlara ait masraf kayıtlarını tutar.
-16 -	Users	Sistem içindeki işletme kullanıcılarına ilişkin kayıtları tutar.
+16 -	Users	Giriş hesaplarını tutar. customer_id boşsa personel, doluysa o müşterinin hesabıdır (musteri_girisi.sql).
 17 -	RentalPayments	Kira, depozito ve depozito iadesi ödemelerini tutar (RentalPayments.sql ile oluşturulur, hazır veri yoktur).
 18 -	VehicleInsurances	Sigorta ve kasko poliçelerini tutar.
 19 -	VehicleDocuments	Ruhsat, muayene, emisyon gibi araç evraklarını tutar.

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block baslik %}Araç kirala - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<h1 class="h3 mb-3">Araç kirala</h1>
+
+<form method="get" class="card card-body mb-4">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label" for="category_id">Araç kategorisi</label>
+            <select class="form-select" id="category_id" name="category_id" required>
+                {% for k in kategoriler %}<option value="{{ k.id }}" {% if f.get('category_id') == k.id|string %}selected{% endif %}>{{ k.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="pickup_at">Alış zamanı</label>
+            <input class="form-control" type="datetime-local" id="pickup_at" name="pickup_at" required value="{{ f.get('pickup_at', '') }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="return_at">İade zamanı</label>
+            <input class="form-control" type="datetime-local" id="return_at" name="return_at" required value="{{ f.get('return_at', '') }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="pickup_location_id">Alış şubesi</label>
+            <select class="form-select" id="pickup_location_id" name="pickup_location_id">
+                {% for l in lokasyonlar %}<option value="{{ l.id }}" {% if f.get('pickup_location_id') == l.id|string %}selected{% endif %}>{{ l.name }} ({{ l.city }})</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="return_location_id">İade şubesi</label>
+            <select class="form-select" id="return_location_id" name="return_location_id">
+                {% for l in lokasyonlar %}<option value="{{ l.id }}" {% if f.get('return_location_id') == l.id|string %}selected{% endif %}>{{ l.name }} ({{ l.city }})</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">Müsait araçları göster</button>
+        </div>
+    </div>
+</form>
+
+{% if sonuclar is not none %}
+<h2 class="h5">{{ gun }} gün için {{ sonuclar|length }} müsait araç</h2>
+<div class="row g-3">
+    {% for a in sonuclar %}
+    <div class="col-sm-6 col-xl-4">
+        <form method="post" class="card card-body h-100">
+            {% for alan in ['category_id', 'pickup_at', 'return_at', 'pickup_location_id', 'return_location_id'] %}
+            <input type="hidden" name="{{ alan }}" value="{{ f.get(alan, '') }}">
+            {% endfor %}
+            <input type="hidden" name="vehicle_id" value="{{ a.id }}">
+            <h3 class="h6 mb-1">{{ a.marka }} {{ a.model }}</h3>
+            <p class="small text-muted mb-3">{{ a.model_year }} · {{ a.fuel_type }} · {{ a.transmission }}</p>
+            <div class="mt-auto">
+                <div class="fs-5 fw-semibold">{{ (a.daily_price * gun)|para }}</div>
+                <div class="small text-muted mb-3">Günlük {{ a.daily_price|para }}</div>
+                <button type="submit" class="btn btn-outline-primary w-100">Rezervasyon iste</button>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <p class="text-muted">Bu tarihlerde bu kategoride müsait araç yok. Tarihi ya da kategoriyi değiştirin.</p>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

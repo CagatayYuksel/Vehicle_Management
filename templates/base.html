@@ -32,7 +32,11 @@
             </div>
             <nav aria-label="Sayfalar">
                 <ul class="nav flex-column gap-1 flex-nowrap">
-                    {% for adres, ikon, ad, secili in [
+                    {# Musteri hesabi yalnizca kendi iki sayfasini gorur #}
+                    {% set musteri_menusu = [
+                        ('kirala', 'car-front', 'Araç kirala', sayfa == 'kirala'),
+                        ('hesabim', 'calendar-check', 'Rezervasyonlarım', sayfa == 'hesabim')] %}
+                    {% set personel_menusu = [
                         ('ana_sayfa', 'speedometer2', 'Özet', sayfa == 'ana_sayfa'),
                         ('araclar', 'car-front', 'Araçlar', sayfa.startswith('arac')),
                         ('musteriler', 'people', 'Müşteriler', sayfa.startswith('musteri')),
@@ -45,12 +49,13 @@
                         ('evraklar', 'folder2-open', 'Evraklar', sayfa == 'evraklar'),
                         ('rotalar', 'signpost-split', 'Rotalar', sayfa == 'rotalar'),
                         ('raporlar', 'bar-chart', 'Raporlar', sayfa == 'raporlar')] %}
+                    {% for adres, ikon, ad, secili in (musteri_menusu if session.musteri_id else personel_menusu) %}
                     <li class="nav-item"><a class="nav-link {% if secili %}active{% endif %}" {% if secili %}aria-current="page"{% endif %} href="{{ url_for(adres) }}"><i class="bi bi-{{ ikon }}" aria-hidden="true"></i>{{ ad }}</a></li>
                     {% endfor %}
                 </ul>
             </nav>
             <form method="post" action="{{ url_for('cikis') }}" class="alt mt-auto pt-3">
-                <div class="small mb-2"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ session.kullanici_adi }}{% if not session.yetkili %} (salt okunur){% endif %}</div>
+                <div class="small mb-2"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ session.kullanici_adi }}{% if not session.yetkili and not session.musteri_id %} (salt okunur){% endif %}</div>
                 <button type="submit" class="btn btn-outline-light btn-sm w-100">Çıkış</button>
             </form>
         </div>
