@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block baslik %}Sözleşmeler - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<h1 class="h3 mb-3">Kiralama sözleşmeleri <span class="badge text-bg-secondary">{{ sozlesmeler|length }}</span></h1>
+
+<form method="get" class="row mb-3">
+    <div class="col-md-3">
+        <select class="form-select" name="durum" onchange="this.form.submit()">
+            <option value="">Tüm durumlar</option>
+            {% for kod, d in durumlar.items() %}<option value="{{ kod }}" {% if durum == kod %}selected{% endif %}>{{ d[0] }}</option>{% endfor %}
+        </select>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>No</th><th>Plaka</th><th>Müşteri</th><th>Başlangıç</th><th>Bitiş</th><th>İade</th><th class="text-end">Tutar</th><th>Durum</th>
+                    {% if session.yetkili %}<th>İade al (km)</th>{% endif %}</tr>
+            </thead>
+            <tbody>
+                {% for s in sozlesmeler %}
+                <tr>
+                    <td class="text-nowrap">{{ s.contract_number }}</td>
+                    <td class="text-nowrap">{{ s.plate }}</td>
+                    <td>{{ s.musteri }}</td>
+                    <td>{{ s.start_at.strftime('%d.%m.%Y') }}</td>
+                    <td>{{ s.end_at.strftime('%d.%m.%Y') }}</td>
+                    <td>{{ s.actual_return_at.strftime('%d.%m.%Y') if s.actual_return_at else '-' }}</td>
+                    <td class="text-end text-nowrap">{{ s.total_amount }} ₺</td>
+                    <td><span class="badge text-bg-{{ durumlar[s.status][1] }}">{{ durumlar[s.status][0] }}</span></td>
+                    {% if session.yetkili %}
+                    <td>
+                        {% if s.status == 'ACTIVE' %}
+                        <form method="post" action="{{ url_for('sozlesme_iade', sozlesme_id=s.id) }}" class="d-flex gap-1">
+                            <input class="form-control form-control-sm" style="width: 7rem" type="number" name="return_km"
+                                   min="{{ s.pickup_km }}" value="{{ s.pickup_km }}" required>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">İade</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="text-center text-muted py-4">Sözleşme yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

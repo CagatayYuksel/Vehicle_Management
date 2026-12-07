@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block baslik %}Yeni rezervasyon - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<h1 class="h3 mb-3">Yeni rezervasyon</h1>
+
+<form method="get" class="card card-body shadow-sm mb-4">
+    <h2 class="h6">1. Müşteri, tarih ve lokasyon</h2>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Müşteri</label>
+            <select class="form-select" name="customer_id" required>
+                <option value="">Seçin…</option>
+                {% for m in musteriler %}<option value="{{ m.id }}" {% if f.get('customer_id') == m.id|string %}selected{% endif %}>{{ m.ad }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Araç kategorisi</label>
+            <select class="form-select" name="category_id" required>
+                {% for k in kategoriler %}<option value="{{ k.id }}" {% if f.get('category_id') == k.id|string %}selected{% endif %}>{{ k.name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Alış tarihi</label>
+            <input class="form-control" type="datetime-local" name="pickup_at" required value="{{ f.get('pickup_at', '') }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">İade tarihi</label>
+            <input class="form-control" type="datetime-local" name="return_at" required value="{{ f.get('return_at', '') }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Alış lokasyonu</label>
+            <select class="form-select" name="pickup_location_id">
+                {% for l in lokasyonlar %}<option value="{{ l.id }}" {% if f.get('pickup_location_id') == l.id|string %}selected{% endif %}>{{ l.name }} ({{ l.city }})</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">İade lokasyonu</label>
+            <select class="form-select" name="return_location_id">
+                {% for l in lokasyonlar %}<option value="{{ l.id }}" {% if f.get('return_location_id') == l.id|string %}selected{% endif %}>{{ l.name }} ({{ l.city }})</option>{% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="mt-3"><button type="submit" class="btn btn-outline-primary">Müsait araçları ara</button></div>
+</form>
+
+{% if sonuclar is not none %}
+<form method="post" class="card shadow-sm">
+    <div class="card-header">2. Araç seçin: {{ gun }} gün, {{ sonuclar|length }} müsait araç</div>
+    {% for alan in ['customer_id', 'category_id', 'pickup_at', 'return_at', 'pickup_location_id', 'return_location_id'] %}
+    <input type="hidden" name="{{ alan }}" value="{{ f.get(alan, '') }}">
+    {% endfor %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th></th><th>Plaka</th><th>Araç</th><th>Yıl</th><th>Yakıt / Vites</th><th class="text-end">Günlük</th><th class="text-end">Toplam</th></tr></thead>
+            <tbody>
+                {% for a in sonuclar %}
+                <tr>
+                    <td><input class="form-check-input" type="radio" name="vehicle_id" value="{{ a.id }}" {% if loop.first %}checked{% endif %}></td>
+                    <td class="text-nowrap">{{ a.plate }}</td>
+                    <td>{{ a.marka }} {{ a.model }}</td>
+                    <td>{{ a.model_year }}</td>
+                    <td>{{ a.fuel_type }} / {{ a.transmission }}</td>
+                    <td class="text-end">{{ a.daily_price }} ₺</td>
+                    <td class="text-end">{{ a.daily_price * gun }} ₺</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Bu tarihlerde müsait araç yok.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if sonuclar %}
+    <div class="card-body"><button type="submit" class="btn btn-primary">Rezervasyonu oluştur</button></div>
+    {% endif %}
+</form>
+{% endif %}
+{% endblock %}

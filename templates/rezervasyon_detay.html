@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block baslik %}{{ r.reservation_number }} - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<h1 class="h3 mb-3">{{ r.reservation_number }} <span class="badge text-bg-{{ durum[1] }}">{{ durum[0] }}</span></h1>
+
+<div class="card card-body shadow-sm mb-4">
+    <div class="row g-2">
+        <div class="col-md-4"><b>Müşteri:</b> {{ r.musteri }}</div>
+        <div class="col-md-4"><b>Kategori:</b> {{ r.kategori }}</div>
+        <div class="col-md-4"><b>Araç:</b> {{ r.plate or 'Atanmadı' }}</div>
+        <div class="col-md-4"><b>Alış:</b> {{ r.pickup_at.strftime('%d.%m.%Y %H:%M') }}, {{ r.alis_yeri or '-' }}</div>
+        <div class="col-md-4"><b>İade:</b> {{ r.return_at.strftime('%d.%m.%Y %H:%M') }}, {{ r.iade_yeri or '-' }}</div>
+        <div class="col-md-4"><b>Tahmini tutar:</b> {{ r.estimated_total }} ₺</div>
+    </div>
+</div>
+
+{% if sozlesme %}
+<div class="alert alert-success">Bu rezervasyondan <b>{{ sozlesme.contract_number }}</b> sözleşmesi oluşturuldu.</div>
+{% endif %}
+
+{% if session.yetkili and r.status in ('PENDING', 'CONFIRMED') %}
+    {% if not r.vehicle_id %}
+    <form method="post" action="{{ url_for('rezervasyon_arac_ata', rezervasyon_id=r.id) }}" class="row g-2 mb-3">
+        <div class="col-md-6">
+            <select class="form-select" name="vehicle_id" required>
+                {% for a in secenekler %}
+                <option value="{{ a.id }}">{{ a.plate }}, {{ a.marka }} {{ a.model }}, {{ a.daily_price }} ₺/gün</option>
+                {% else %}
+                <option value="">Müsait araç yok</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto"><button type="submit" class="btn btn-primary">Aracı ata</button></div>
+    </form>
+    {% endif %}
+
+    <div class="d-flex gap-2 mb-4">
+        {% if r.status == 'PENDING' and r.vehicle_id %}
+        <form method="post" action="{{ url_for('rezervasyon_onayla', rezervasyon_id=r.id) }}">
+            <button type="submit" class="btn btn-success">Onayla</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('rezervasyon_iptal', rezervasyon_id=r.id) }}"
+              onsubmit="return confirm('Rezervasyon iptal edilsin mi?')">
+            <button type="submit" class="btn btn-outline-danger">İptal et</button>
+        </form>
+    </div>
+
+    {% if r.status == 'CONFIRMED' and r.vehicle_id %}
+    <form method="post" action="{{ url_for('rezervasyon_teslim', rezervasyon_id=r.id) }}" class="card card-body shadow-sm">
+        <h2 class="h6">Aracı teslim et ve sözleşme oluştur</h2>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Depozito (₺)</label>
+                <input class="form-control" type="number" name="deposit" min="0" step="0.01" value="5000">
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary">Sözleşme oluştur</button></div>
+        </div>
+    </form>
+    {% endif %}
+{% endif %}
+
+<a class="btn btn-link px-0" href="{{ url_for('rezervasyonlar') }}">← Rezervasyon listesi</a>
+{% endblock %}

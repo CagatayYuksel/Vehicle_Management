@@ -9,7 +9,15 @@
             <label class="form-label">Plaka</label>
             <input class="form-control" name="plate" required value="{{ arac.plate or '' }}">
         </div>
-        <div class="col-md-8">
+        <div class="col-md-3">
+            <label class="form-label">Kategori</label>
+            <select class="form-select" name="category_id">
+                {% for k in kategoriler %}
+                <option value="{{ k.id }}" {% if arac.category_id|string == k.id|string %}selected{% endif %}>{{ k.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5">
             <label class="form-label">Marka / Model</label>
             <select class="form-select" name="model_id">
                 {% for m in modeller %}

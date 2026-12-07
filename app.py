@@ -1,5 +1,8 @@
+import math
 import os
 import secrets
+from contextlib import contextmanager
+from datetime import datetime
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, flash, abort, session
@@ -62,6 +65,7 @@ def form_degerleri():
     return (
         f["plate"].strip().upper(),
         int(f["model_id"]),
+        int(f["category_id"]),
         int(f["model_year"]),
         f["fuel_type"],
         f["transmission"],
@@ -78,7 +82,9 @@ def form_sayfasi(baslik, arac):
         JOIN VehicleBrands b ON b.id = m.brand_id
         ORDER BY ad
     """)
+    kategoriler = sorgula("SELECT id, name FROM VehicleCategories ORDER BY sort_order")
     return render_template("arac_form.html", baslik=baslik, arac=arac, modeller=modeller,
+                           kategoriler=kategoriler,
                            yakitlar=YAKITLAR, vitesler=VITESLER, durumlar=DURUMLAR)
 
 
@@ -155,9 +161,9 @@ def arac_ekle():
     if request.method == "POST":
         try:
             calistir("""
-                INSERT INTO Vehicles (plate, model_id, model_year, fuel_type, transmission,
+                INSERT INTO Vehicles (plate, model_id, category_id, model_year, fuel_type, transmission,
                                       current_km, daily_price, status, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME(), SYSDATETIME())
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATETIME(), SYSDATETIME())
             """, form_degerleri())
             flash("Araç eklendi.")
             return redirect(url_for("araclar"))
@@ -175,7 +181,7 @@ def arac_duzenle(arac_id):
         try:
             calistir("""
                 UPDATE Vehicles
-                SET plate = ?, model_id = ?, model_year = ?, fuel_type = ?, transmission = ?,
+                SET plate = ?, model_id = ?, category_id = ?, model_year = ?, fuel_type = ?, transmission = ?,
                     current_km = ?, daily_price = ?, status = ?, updated_at = SYSDATETIME()
                 WHERE id = ?
             """, form_degerleri() + (arac_id,))
@@ -355,6 +361,302 @@ def adres_ekle(musteri_id):
         except pyodbc.Error:
             flash("Adres eklenemedi.")
     return redirect(url_for("musteri_detay", musteri_id=musteri_id))
+
+
+# ---------- Rezervasyon ve sozlesme ----------
+REZERVASYON_DURUMLARI = {"PENDING": ("Bekliyor", "secondary"), "CONFIRMED": ("Onaylı", "primary"),
+                         "COMPLETED": ("Tamamlandı", "success"), "CANCELLED": ("İptal", "dark")}
+SOZLESME_DURUMLARI = {"ACTIVE": ("Aktif", "warning"), "COMPLETED": ("Tamamlandı", "success"),
+                      "CLOSED": ("Kapandı", "secondary")}
+ACIK_REZERVASYON = ("PENDING", "CONFIRMED")
+
+# Verilen kategoride, tarih araligi cakisan sozlesmesi veya acik rezervasyonu olmayan araclar.
+# Iki aralik cakisir: baslangic1 < bitis2 VE bitis1 > baslangic2.
+# Suresi gecmis ama iade edilmemis arac, geri gelene kadar kiralanamaz.
+MUSAIT_ARAC_SQL = """
+    SELECT v.id, v.plate, b.name AS marka, m.name AS model, v.model_year,
+           v.fuel_type, v.transmission, v.daily_price
+    FROM Vehicles v
+    JOIN VehicleModels m ON m.id = v.model_id
+    JOIN VehicleBrands b ON b.id = m.brand_id
+    WHERE v.category_id = ? AND v.status <> 'MAINTENANCE'
+      AND NOT EXISTS (
+          SELECT 1 FROM RentalContracts s
+          WHERE s.vehicle_id = v.id AND s.start_at < ?
+            AND CASE WHEN s.status <> 'ACTIVE' THEN COALESCE(s.actual_return_at, s.end_at)
+                     WHEN s.end_at > SYSDATETIME() THEN s.end_at
+                     ELSE '9999-12-31' END > ?)
+      AND NOT EXISTS (
+          SELECT 1 FROM Reservations r
+          WHERE r.vehicle_id = v.id AND r.status IN ('PENDING', 'CONFIRMED')
+            AND r.pickup_at < ? AND r.return_at > ? AND r.id <> ?)
+    ORDER BY v.daily_price, v.plate
+"""
+
+
+@contextmanager
+def islem():
+    """Transaction: icindeki tum sorgular birlikte kaydedilir, hata olursa hepsi geri alinir."""
+    conn = baglan()
+    try:
+        yield conn.cursor()
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def musait_araclar(kategori_id, alis, iade, haric_rezervasyon=0):
+    return sorgula(MUSAIT_ARAC_SQL, (kategori_id, iade, alis, iade, alis, haric_rezervasyon))
+
+
+def gun_sayisi(baslangic, bitis):
+    """Baslayan her 24 saat bir gun sayilir, en az 1 gun."""
+    return max(1, math.ceil((bitis - baslangic).total_seconds() / 86400))
+
+
+def yeni_numara(cursor, tablo, sutun, on_ek):
+    # UPDLOCK, HOLDLOCK: iki kullanici ayni anda ayni numarayi alamaz
+    cursor.execute(f"SELECT ISNULL(MAX(CAST(RIGHT({sutun}, 5) AS INT)), 0) + 1 "
+                   f"FROM {tablo} WITH (UPDLOCK, HOLDLOCK)")
+    return f"{on_ek}-{datetime.now().year}-{cursor.fetchone()[0]:05d}"
+
+
+def rezervasyon_bul(rezervasyon_id):
+    satirlar = sorgula("SELECT * FROM Reservations WHERE id = ?", (rezervasyon_id,))
+    if not satirlar:
+        abort(404)
+    return satirlar[0]
+
+
+@app.route('/rezervasyonlar')
+def rezervasyonlar():
+    durum = request.args.get("durum", "")
+    satirlar = sorgula("""
+        SELECT r.id, r.reservation_number, r.pickup_at, r.return_at, r.estimated_total, r.status,
+               COALESCE(c.company_name, c.first_name + ' ' + c.last_name) AS musteri,
+               k.name AS kategori, v.plate
+        FROM Reservations r
+        JOIN Customers c ON c.id = r.customer_id
+        JOIN VehicleCategories k ON k.id = r.vehicle_category_id
+        LEFT JOIN Vehicles v ON v.id = r.vehicle_id
+        WHERE ? = '' OR r.status = ?
+        ORDER BY r.pickup_at DESC
+    """, (durum, durum))
+    return render_template("rezervasyonlar.html", rezervasyonlar=satirlar, durum=durum,
+                           durumlar=REZERVASYON_DURUMLARI)
+
+
+@app.route('/rezervasyonlar/yeni', methods=["GET", "POST"])
+@yetkili_gerekli
+def rezervasyon_ekle():
+    # GET: musait arac arama.  POST: rezervasyonu kaydetme.
+    f = request.form if request.method == "POST" else request.args
+    sonuclar, gun = None, None
+    try:
+        if f.get("pickup_at") and f.get("return_at") and f.get("category_id"):
+            alis = datetime.strptime(f["pickup_at"], "%Y-%m-%dT%H:%M")
+            iade = datetime.strptime(f["return_at"], "%Y-%m-%dT%H:%M")
+            if iade <= alis:
+                raise ValueError("İade tarihi alış tarihinden sonra olmalı.")
+            if alis.date() < datetime.now().date():
+                raise ValueError("Alış tarihi geçmişte olamaz.")
+            kategori_id = int(f["category_id"])
+            gun = gun_sayisi(alis, iade)
+            sonuclar = musait_araclar(kategori_id, alis, iade)
+
+            if request.method == "POST":
+                arac = next((a for a in sonuclar if str(a.id) == f.get("vehicle_id")), None)
+                if not arac:
+                    raise ValueError("Seçilen araç bu tarihlerde müsait değil.")
+                with islem() as cursor:
+                    numara = yeni_numara(cursor, "Reservations", "reservation_number", "RSV")
+                    cursor.execute("""
+                        SET NOCOUNT ON;
+                        INSERT INTO Reservations (reservation_number, customer_id, vehicle_category_id,
+                            vehicle_id, pickup_location_id, return_location_id, pickup_at, return_at,
+                            estimated_total, status, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', SYSDATETIME());
+                        SELECT CAST(SCOPE_IDENTITY() AS INT);
+                    """, (numara, int(f["customer_id"]), kategori_id, arac.id,
+                          int(f["pickup_location_id"]), int(f["return_location_id"]),
+                          alis, iade, gun * arac.daily_price))
+                    yeni_id = cursor.fetchone()[0]
+                flash(f"{numara} numaralı rezervasyon oluşturuldu.")
+                return redirect(url_for("rezervasyon_detay", rezervasyon_id=yeni_id))
+    except ValueError as hata:
+        flash(str(hata))
+    except (KeyError, pyodbc.Error):
+        flash("Rezervasyon oluşturulamadı. Alanları kontrol edin.")
+
+    return render_template(
+        "rezervasyon_yeni.html", f=f, sonuclar=sonuclar, gun=gun,
+        musteriler=sorgula("SELECT id, COALESCE(company_name, first_name + ' ' + last_name) AS ad "
+                           "FROM Customers WHERE status = 'ACTIVE' ORDER BY ad"),
+        kategoriler=sorgula("SELECT id, name FROM VehicleCategories ORDER BY sort_order"),
+        lokasyonlar=sorgula("SELECT id, name, city FROM Locations WHERE is_active = 1 ORDER BY city, name"))
+
+
+@app.route('/rezervasyonlar/<int:rezervasyon_id>')
+def rezervasyon_detay(rezervasyon_id):
+    satirlar = sorgula("""
+        SELECT r.*, COALESCE(c.company_name, c.first_name + ' ' + c.last_name) AS musteri,
+               k.name AS kategori, a.name AS alis_yeri, i.name AS iade_yeri, v.plate
+        FROM Reservations r
+        JOIN Customers c ON c.id = r.customer_id
+        JOIN VehicleCategories k ON k.id = r.vehicle_category_id
+        LEFT JOIN Locations a ON a.id = r.pickup_location_id
+        LEFT JOIN Locations i ON i.id = r.return_location_id
+        LEFT JOIN Vehicles v ON v.id = r.vehicle_id
+        WHERE r.id = ?
+    """, (rezervasyon_id,))
+    if not satirlar:
+        abort(404)
+    r = satirlar[0]
+    secenekler = []
+    if r.status in ACIK_REZERVASYON and not r.vehicle_id:
+        secenekler = musait_araclar(r.vehicle_category_id, r.pickup_at, r.return_at, r.id)
+    sozlesme = sorgula("SELECT contract_number FROM RentalContracts WHERE reservation_id = ?",
+                       (rezervasyon_id,))
+    return render_template("rezervasyon_detay.html", r=r, secenekler=secenekler,
+                           sozlesme=sozlesme[0] if sozlesme else None,
+                           durum=REZERVASYON_DURUMLARI[r.status])
+
+
+@app.route('/rezervasyonlar/<int:rezervasyon_id>/arac', methods=["POST"])
+@yetkili_gerekli
+def rezervasyon_arac_ata(rezervasyon_id):
+    r = rezervasyon_bul(rezervasyon_id)
+    arac = None
+    if r.status in ACIK_REZERVASYON:
+        arac = next((a for a in musait_araclar(r.vehicle_category_id, r.pickup_at, r.return_at, r.id)
+                     if str(a.id) == request.form.get("vehicle_id")), None)
+    if arac:
+        calistir("UPDATE Reservations SET vehicle_id = ?, estimated_total = ? WHERE id = ?",
+                 (arac.id, gun_sayisi(r.pickup_at, r.return_at) * arac.daily_price, r.id))
+        flash(f"{arac.plate} plakalı araç atandı.")
+    else:
+        flash("Araç atanamadı.")
+    return redirect(url_for("rezervasyon_detay", rezervasyon_id=r.id))
+
+
+@app.route('/rezervasyonlar/<int:rezervasyon_id>/onayla', methods=["POST"])
+@yetkili_gerekli
+def rezervasyon_onayla(rezervasyon_id):
+    r = rezervasyon_bul(rezervasyon_id)
+    if r.status == "PENDING" and r.vehicle_id:
+        calistir("UPDATE Reservations SET status = 'CONFIRMED' WHERE id = ?", (r.id,))
+        flash("Rezervasyon onaylandı.")
+    else:
+        flash("Yalnızca araç atanmış, bekleyen rezervasyon onaylanabilir.")
+    return redirect(url_for("rezervasyon_detay", rezervasyon_id=r.id))
+
+
+@app.route('/rezervasyonlar/<int:rezervasyon_id>/iptal', methods=["POST"])
+@yetkili_gerekli
+def rezervasyon_iptal(rezervasyon_id):
+    r = rezervasyon_bul(rezervasyon_id)
+    if r.status in ACIK_REZERVASYON:
+        calistir("UPDATE Reservations SET status = 'CANCELLED' WHERE id = ?", (r.id,))
+        flash("Rezervasyon iptal edildi.")
+    else:
+        flash("Bu rezervasyon iptal edilemez.")
+    return redirect(url_for("rezervasyon_detay", rezervasyon_id=r.id))
+
+
+@app.route('/rezervasyonlar/<int:rezervasyon_id>/teslim', methods=["POST"])
+@yetkili_gerekli
+def rezervasyon_teslim(rezervasyon_id):
+    """Onayli rezervasyondan sozlesme olusturur ve araci teslim eder."""
+    r = rezervasyon_bul(rezervasyon_id)
+    geri = redirect(url_for("rezervasyon_detay", rezervasyon_id=r.id))
+    if r.status != "CONFIRMED" or not r.vehicle_id:
+        flash("Yalnızca onaylı rezervasyon teslim edilebilir.")
+        return geri
+    if r.pickup_at.date() > datetime.now().date() or r.return_at < datetime.now():
+        flash("Teslim yalnızca alış gününden itibaren ve iade tarihi geçmeden yapılabilir.")
+        return geri
+    arac = arac_bul(r.vehicle_id)
+    if arac.status != "AVAILABLE":
+        flash("Araç şu an müsait değil, teslim edilemez.")
+        return geri
+    try:
+        depozito = float(request.form.get("deposit") or 0)
+        if not 0 <= depozito < 1_000_000:
+            raise ValueError
+        with islem() as cursor:
+            numara = yeni_numara(cursor, "RentalContracts", "contract_number", "KR")
+            cursor.execute("""
+                SET NOCOUNT ON;
+                INSERT INTO RentalContracts (contract_number, reservation_id, vehicle_id, customer_id,
+                    start_at, end_at, pickup_km, daily_rate, deposit_amount, total_amount, status, signed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', SYSDATETIME());
+                SELECT CAST(SCOPE_IDENTITY() AS INT);
+            """, (numara, r.id, arac.id, r.customer_id, r.pickup_at, r.return_at, arac.current_km,
+                  arac.daily_price, depozito, r.estimated_total))
+            sozlesme_id = cursor.fetchone()[0]
+            cursor.execute("INSERT INTO RentalContractDrivers (contract_id, customer_id, is_primary_driver, "
+                           "created_at) VALUES (?, ?, 1, SYSDATETIME())", (sozlesme_id, r.customer_id))
+            cursor.execute("UPDATE Reservations SET status = 'COMPLETED' WHERE id = ?", (r.id,))
+            cursor.execute("UPDATE Vehicles SET status = 'RENTED', updated_at = SYSDATETIME() WHERE id = ?",
+                           (arac.id,))
+    except (ValueError, pyodbc.Error):
+        flash("Sözleşme oluşturulamadı. Depozito tutarını kontrol edin.")
+        return geri
+    flash(f"{numara} sözleşmesi oluşturuldu, araç teslim edildi.")
+    return redirect(url_for("sozlesmeler", durum="ACTIVE"))
+
+
+@app.route('/sozlesmeler')
+def sozlesmeler():
+    durum = request.args.get("durum", "")
+    satirlar = sorgula("""
+        SELECT s.id, s.contract_number, v.plate, s.start_at, s.end_at, s.actual_return_at,
+               s.pickup_km, s.total_amount, s.status,
+               COALESCE(c.company_name, c.first_name + ' ' + c.last_name) AS musteri
+        FROM RentalContracts s
+        JOIN Vehicles v ON v.id = s.vehicle_id
+        JOIN Customers c ON c.id = s.customer_id
+        WHERE ? = '' OR s.status = ?
+        ORDER BY s.start_at DESC
+    """, (durum, durum))
+    return render_template("sozlesmeler.html", sozlesmeler=satirlar, durum=durum,
+                           durumlar=SOZLESME_DURUMLARI)
+
+
+@app.route('/sozlesmeler/<int:sozlesme_id>/iade', methods=["POST"])
+@yetkili_gerekli
+def sozlesme_iade(sozlesme_id):
+    """Araci geri alir; gec iadede gun ucreti eklenir."""
+    satirlar = sorgula("SELECT * FROM RentalContracts WHERE id = ?", (sozlesme_id,))
+    if not satirlar:
+        abort(404)
+    s = satirlar[0]
+    geri = redirect(url_for("sozlesmeler", durum="ACTIVE"))
+    try:
+        km = int(request.form["return_km"])
+    except (KeyError, ValueError):
+        km = -1
+    if s.status != "ACTIVE" or km < s.pickup_km:
+        flash("İade alınamadı. Sözleşme aktif olmalı ve iade km'si teslim km'sinden küçük olamaz.")
+        return geri
+    simdi = datetime.now().replace(microsecond=0)
+    gec_tutar = gun_sayisi(s.start_at, simdi) * s.daily_rate if simdi > s.end_at else 0
+    toplam = max(s.total_amount, gec_tutar)
+    try:
+        with islem() as cursor:
+            cursor.execute("UPDATE RentalContracts SET status = 'COMPLETED', actual_return_at = ?, "
+                           "return_km = ?, total_amount = ? WHERE id = ?", (simdi, km, toplam, s.id))
+            cursor.execute("UPDATE Vehicles SET status = 'AVAILABLE', updated_at = SYSDATETIME(), "
+                           "current_km = CASE WHEN current_km < ? THEN ? ELSE current_km END WHERE id = ?",
+                           (km, km, s.vehicle_id))
+    except pyodbc.Error:
+        flash("İade kaydedilemedi.")
+        return geri
+    flash(f"{s.contract_number} iade alındı. Toplam tutar: {toplam} ₺")
+    return geri
 
 
 if __name__ == '__main__':

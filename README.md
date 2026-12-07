@@ -45,7 +45,7 @@ Bağlantı ayarı `app.py` içindeki `baglan()` fonksiyonundadır (varsayılan: 
 | Dosya / klasör | Görevi |
 |---|---|
 | `app.py` | Flask uygulaması, sayfalar ve SQL sorguları |
-| `templates/` | HTML şablonları (ortak düzen, giriş, araç ve müşteri sayfaları) |
+| `templates/` | HTML şablonları (ortak düzen, giriş, araç, müşteri, rezervasyon ve sözleşme sayfaları) |
 | `database/` | Şema, veri ve tablo açıklamaları |
 | `sifre_ayarla.py` | Kullanıcı şifresi belirleme |
 | `baglanti_test.py` | Veritabanı bağlantı denemesi |
@@ -61,10 +61,11 @@ Depodaki SQL dosyaları 16 tablo oluşturur. Tabloların açıklamaları: [datab
 | 17–18.10.2026 | 16 tablolu veritabanı oluşturuldu, şema ve veri dosyaları yüklendi. Tabloların oluşturulması ve veri eklenmesi uzun süreceği için yapay zeka ile yapıldı. |
 | 23.11.2026 | `app.py` ile veritabanı bağlantısı yapıldı, önce araç sayısı sorgulanarak kontrol edildi. `araclar.html` ile araç bilgileri web sayfasında gösterildi (V1). |
 | 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
+| 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Yapay zeka desteği alındı. |
 
 ## Planlananlar
 
-- Rezervasyon ve kiralama sözleşmesi sayfaları
+- Kira ödemelerinin kaydı
 - Bakım, masraf ve trafik cezası sayfaları
 - Raporlar ve arayüz tasarımı
 - Sigorta/kasko, evrak ve rota takibi için tablolar
