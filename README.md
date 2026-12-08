@@ -32,6 +32,7 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 
 - Müşteri hesabı: e-posta ile kayıt ve giriş, müsait araç arayıp rezervasyon isteği gönderme, kendi rezervasyon ve kiralamalarını görme, onay bekleyen isteği iptal etme
 - Müşteri hesabı personel sayfalarını açamaz; istekler "Bekliyor" olarak gelir, onay ve teslimi personel yapar (en fazla 3 bekleyen istek, çevrim içi ödeme yok)
+- Araç listesinde ve kiralama kartlarında model fotoğrafları (temsili; Wikimedia Commons, CC BY-SA lisanslı, yazarlar `static/araclar/kaynaklar.json` dosyasında)
 
 ## Kurulum
 
