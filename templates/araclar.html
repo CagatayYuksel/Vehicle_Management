@@ -43,7 +43,8 @@
                 <tr>
                     <td class="fw-semibold text-nowrap">{{ a.plate }}</td>
                     <td>{{ a.marka }}</td>
-                    <td>{{ a.model }}</td>
+                    {% set foto = arac_foto(a.marka, a.model) %}
+                    <td class="text-nowrap">{% if foto %}<img class="arac-kucuk me-2" src="{{ foto.adres }}" alt="" loading="lazy">{% endif %}{{ a.model }}</td>
                     <td>{{ a.model_year }}</td>
                     <td>{{ a.fuel_type }}</td>
                     <td class="text-end text-nowrap">{{ (a.daily_price)|para }}</td>
@@ -67,4 +68,13 @@
         </table>
     </div>
 </div>
+
+<details class="small text-muted mt-3">
+    <summary>Fotoğraf kaynakları (temsili görseller, Wikimedia Commons)</summary>
+    <ul class="mb-0">
+        {% for ad, k in fotograflar.items() %}
+        <li><a href="{{ k.sayfa }}" target="_blank" rel="noopener">{{ ad }}</a>: {{ k.yazar }}, {{ k.lisans }}</li>
+        {% endfor %}
+    </ul>
+</details>
 {% endblock %}

@@ -1,3 +1,4 @@
+import json
 import math
 import os
 import secrets
@@ -192,6 +193,20 @@ def cikis():
     return redirect(url_for("giris"))
 
 
+# Model fotograflari Wikimedia Commons'tan; yazar ve lisans bilgisi kaynaklar.json'da
+with open(os.path.join(app.static_folder, "araclar", "kaynaklar.json"), encoding="utf-8") as dosya:
+    FOTOGRAFLAR = json.load(dosya)
+
+
+@app.template_global()
+def arac_foto(marka, model):
+    """Modelin fotografi varsa adresini ve kaynagini dondurur, yoksa None."""
+    ad = f"{marka}-{model}".lower().replace(" ", "-")
+    if ad not in FOTOGRAFLAR:
+        return None
+    return {**FOTOGRAFLAR[ad], "adres": url_for("static", filename=f"araclar/{ad}.jpg")}
+
+
 @app.template_filter("para")
 def para(tutar):
     """1234567.5 -> 1.234.567,50 TL (Turkce yazim)."""
@@ -285,7 +300,7 @@ def araclar():
         WHERE v.plate LIKE ? OR b.name LIKE ? OR m.name LIKE ?
         ORDER BY v.plate
     """, (desen, desen, desen))
-    return render_template("araclar.html", araclar=satirlar, arama=arama)
+    return render_template("araclar.html", araclar=satirlar, arama=arama, fotograflar=FOTOGRAFLAR)
 
 
 @app.route('/araclar/yeni', methods=["GET", "POST"])

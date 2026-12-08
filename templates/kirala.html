@@ -47,6 +47,11 @@
             <input type="hidden" name="{{ alan }}" value="{{ f.get(alan, '') }}">
             {% endfor %}
             <input type="hidden" name="vehicle_id" value="{{ a.id }}">
+            {% set foto = arac_foto(a.marka, a.model) %}
+            {% if foto %}
+            <img class="arac-foto mb-1" src="{{ foto.adres }}" alt="{{ a.marka }} {{ a.model }}" loading="lazy">
+            <p class="foto-kaynak">Temsili görsel · <a href="{{ foto.sayfa }}" target="_blank" rel="noopener">{{ foto.yazar }}, {{ foto.lisans }}</a></p>
+            {% endif %}
             <h3 class="h6 mb-1">{{ a.marka }} {{ a.model }}</h3>
             <p class="small text-muted mb-3">{{ a.model_year }} · {{ a.fuel_type }} · {{ a.transmission }}</p>
             <div class="mt-auto">
