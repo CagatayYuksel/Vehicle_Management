@@ -179,3 +179,8 @@ details summary { cursor: pointer; color: var(--vurgu-acik); font-size: .8125rem
 .arac-kucuk { width: 64px; height: 40px; object-fit: cover; border-radius: 4px; }
 .foto-kaynak { font-size: .7rem; color: var(--bs-secondary-color); margin-bottom: .75rem; }
 .foto-kaynak a { color: inherit; }
+
+/* Giris sekmeleri ve onay kutusu koyu temada gorunsun */
+.giris-kutu .nav-pills { --bs-nav-pills-link-active-bg: var(--vurgu); --bs-nav-link-color: var(--yazi-soluk); }
+.giris-kutu .form-check-input { border-color: var(--yazi-soluk); }
+.giris-kutu .form-check-input:checked { background-color: var(--vurgu); border-color: var(--vurgu); }

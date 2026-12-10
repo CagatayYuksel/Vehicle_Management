@@ -38,7 +38,9 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 
 Gerekenler: SQL Server, "ODBC Driver 18 for SQL Server", Python 3.
 
-1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql`, `database/RentalPayments.sql`, `database/veri_duzeltme.sql`, `database/sema_guncelleme.sql`, `database/sigorta_evrak_rota.sql` ve `database/musteri_girisi.sql` dosyalarını çalıştırın.
+1. SSMS'te sırasıyla `database/Vehicle_management_schema.sql`, `database/Vehicle_management_data__.sql`, `database/RentalPayments.sql`, `database/veri_duzeltme.sql`, `database/sema_guncelleme.sql`, `database/sigorta_evrak_rota.sql` `database/musteri_girisi.sql` ve `database/giris_guvenligi.sql` dosyalarını çalıştırın.
+
+   Şifre sıfırlama e-postası için `mail_ayar.ornek.json` dosyasını `instance/mail_ayar.json` olarak kopyalayıp kendi SMTP bilgilerinizi yazın (Gmail için "uygulama şifresi"). `instance/` klasörü repoya girmez. Ayar yoksa bağlantı, uygulamanın çalıştığı terminale yazılır.
 2. Python paketlerini kurun:
    ```
    pip install flask pyodbc
@@ -79,6 +81,7 @@ Depodaki SQL dosyaları 20 tablo oluşturur. Tabloların açıklamaları: [datab
 | 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
 | 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Bakım, masraf ve trafik cezası sayfaları eklendi. Ceza kayıtlarının araç, sürücü ve tarihleri bağlı sözleşmelerle uyumlu hale getirildi. Raporlar sayfası eklendi. Rezervasyon kategorileri atanan araçla uyumlu hale getirildi. Arayüz sol menülü tasarıma geçirildi ve özet sayfası eklendi. Sigorta/kasko, evrak ve rota takibi için üç tablo ve sayfaları eklendi. Sıfırdan kurulumda süresi geçmiş sözleşmelerin ve yanlış "kirada" araçların kalması düzeltildi. Arayüz koyu temaya geçirildi, özet sayfasına filo durumu halka grafiği ve aylık gelir/maliyet grafiği eklendi, hata ve başarı mesajları ayrıldı, form alanlarının etiket eksikleri giderildi. Müşteri kaydı ve girişi, müşterinin rezervasyon isteği ve "Rezervasyonlarım" sayfaları eklendi; müşteri hesabına personel sayfaları kapatıldı. Yapay zeka desteği alındı. |
 | 08.12.2026 | Filodaki yedi model için Wikimedia Commons'tan serbest lisanslı fotoğraflar, yazar ve lisans bilgisiyle eklendi. Yapay zeka desteği alındı. |
+| 10.12.2026 | Girişsiz araç arama, bireysel/kurumsal/personel giriş sekmeleri, kurumsal kayıt, tek oturum, beni hatırla, şifreyi göster/gizle, e-postayla şifre sıfırlama ve çakışan rezervasyonu engelleyen veritabanı tetikleyicisi eklendi. Yapay zeka desteği alındı. |
 
 ## Planlananlar
 

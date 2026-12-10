@@ -7,8 +7,24 @@
         <h1>Hesap oluştur</h1>
     </header>
     <div class="govde">
-        <form method="post">
+        <ul class="nav nav-pills nav-fill small mb-3" aria-label="Hesap türü">
+            {% for kod, ad in [('bireysel', 'Bireysel'), ('kurumsal', 'Kurumsal')] %}
+            <li class="nav-item"><a class="nav-link {% if kod == tur %}active{% endif %}" {% if kod == tur %}aria-current="page"{% endif %} href="{{ url_for('kayit', tip=kod) }}">{{ ad }}</a></li>
+            {% endfor %}
+        </ul>
+        <form method="post" action="{{ url_for('kayit', tip=tur) }}">
             <div class="row g-2">
+                {% if tur == 'kurumsal' %}
+                <div class="col-12">
+                    <label class="form-label" for="company_name">Şirket adı</label>
+                    <input class="form-control" id="company_name" name="company_name" maxlength="200" autocomplete="organization" value="{{ f.company_name or '' }}" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="tax_number">Vergi numarası</label>
+                    <input class="form-control" id="tax_number" name="tax_number" inputmode="numeric" pattern="[0-9]{10,11}" maxlength="11" value="{{ f.tax_number or '' }}" required>
+                </div>
+                <div class="col-12 small text-muted">Yetkili kişi</div>
+                {% endif %}
                 <div class="col-6">
                     <label class="form-label" for="first_name">Ad</label>
                     <input class="form-control" id="first_name" name="first_name" maxlength="100" autocomplete="given-name" value="{{ f.first_name or '' }}" required>

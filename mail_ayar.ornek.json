@@ -1,0 +1,7 @@
+{
+  "sunucu": "smtp.gmail.com",
+  "port": 587,
+  "kullanici": "adresiniz@gmail.com",
+  "sifre": "gmail-uygulama-sifresi",
+  "gonderen": "adresiniz@gmail.com"
+}

@@ -8,6 +8,7 @@
         <div class="col-md-4">
             <label class="form-label" for="category_id">Araç kategorisi</label>
             <select class="form-select" id="category_id" name="category_id" required>
+                <option value="0">Tüm kategoriler</option>
                 {% for k in kategoriler %}<option value="{{ k.id }}" {% if f.get('category_id') == k.id|string %}selected{% endif %}>{{ k.name }}</option>{% endfor %}
             </select>
         </div>
@@ -39,6 +40,7 @@
 
 {% if sonuclar is not none %}
 <h2 class="h5">{{ gun }} gün için {{ sonuclar|length }} müsait araç</h2>
+{% if not session.musteri_id %}<p class="small text-muted">Rezervasyon istemek için giriş yapmanız gerekir; aramanız saklanır.</p>{% endif %}
 <div class="row g-3">
     {% for a in sonuclar %}
     <div class="col-sm-6 col-xl-4">

@@ -9,7 +9,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link href="{{ url_for('static', filename='stil.css', v='koyu-2') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='stil.css', v='koyu-3') }}" rel="stylesheet">
 </head>
 <body>
     {% if session.kullanici_id %}
@@ -60,10 +60,20 @@
             </form>
         </div>
     </aside>
+    {% elif request.endpoint == 'kirala' %}
+    {# Giris yapmadan arac arayan ziyaretci #}
+    <header class="ust-cubuk d-flex justify-content-between align-items-center gap-2 px-3 py-2">
+        <span class="fw-semibold"><i class="bi bi-truck me-2" aria-hidden="true"></i>Araç Filo</span>
+        <span class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-light" href="{{ url_for('giris') }}">Giriş yap</a>
+            <a class="btn btn-sm btn-primary" href="{{ url_for('kayit') }}">Hesap oluştur</a>
+        </span>
+    </header>
     {% endif %}
 
-    <main id="icerik" class="{{ 'icerik p-3 p-lg-4' if session.kullanici_id else 'giris-sayfasi' }}">
-        <div class="{{ 'container-xl px-0' if session.kullanici_id else 'giris-kutu-alani' }}">
+    {% set genis = session.kullanici_id or request.endpoint == 'kirala' %}
+    <main id="icerik" class="{{ ('icerik p-3 p-lg-4' if session.kullanici_id else 'p-3 p-lg-4') if genis else 'giris-sayfasi' }}">
+        <div class="{{ 'container-xl px-0' if session.kullanici_id else 'container-xl' if genis else 'giris-kutu-alani' }}">
             {% for tur, mesaj in get_flashed_messages(with_categories=true) %}
             <div class="alert alert-{{ tur if tur in ('success', 'danger') else 'info' }}" role="{{ 'alert' if tur == 'danger' else 'status' }}">
                 <i class="bi bi-{{ 'exclamation-circle' if tur == 'danger' else 'check-circle' if tur == 'success' else 'info-circle' }}" aria-hidden="true"></i>
@@ -76,5 +86,25 @@
     </main>
     <!-- Dar ekranda menuyu acip kapatmak icin -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    // Her sifre alanina "goster / gizle" dugmesi ekler
+    document.querySelectorAll('input[type="password"]').forEach(function (alan) {
+        var grup = document.createElement('div');
+        grup.className = 'input-group';
+        alan.replaceWith(grup);
+        var dugme = document.createElement('button');
+        dugme.type = 'button';
+        dugme.className = 'btn btn-outline-secondary';
+        dugme.setAttribute('aria-label', 'Şifreyi göster');
+        dugme.innerHTML = '<i class="bi bi-eye" aria-hidden="true"></i>';
+        dugme.addEventListener('click', function () {
+            var acik = alan.type === 'password';
+            alan.type = acik ? 'text' : 'password';
+            dugme.setAttribute('aria-label', acik ? 'Şifreyi gizle' : 'Şifreyi göster');
+            dugme.firstChild.className = acik ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+        grup.append(alan, dugme);
+    });
+    </script>
 </body>
 </html>

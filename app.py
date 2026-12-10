@@ -3,19 +3,44 @@ import math
 import os
 import secrets
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, flash, abort, session
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 import pyodbc
 
+from eposta import eposta_gonder
+
 app = Flask(__name__)
-# Oturum cerezini imzalar. Repoya sabit anahtar yazilmaz; ortam degiskeni yoksa rastgele uretilir.
-app.secret_key = os.environ.get("FILO_SECRET_KEY") or secrets.token_hex(32)
+
+
+def gizli_anahtar():
+    """Oturum cerezini imzalar. Repoya yazilmaz: ortam degiskeni, yoksa instance/ altinda bir kez uretilir.
+    Kalici olmasi, "beni hatirla" cerezinin uygulama yeniden baslayinca da gecerli kalmasini saglar."""
+    if os.environ.get("FILO_SECRET_KEY"):
+        return os.environ["FILO_SECRET_KEY"]
+    os.makedirs(app.instance_path, exist_ok=True)
+    yol = os.path.join(app.instance_path, "gizli_anahtar")
+    try:
+        with open(yol, "x", encoding="ascii") as dosya:
+            dosya.write(secrets.token_hex(32))
+    except FileExistsError:
+        pass
+    with open(yol, encoding="ascii") as dosya:
+        return dosya.read().strip()
+
+
+app.secret_key = gizli_anahtar()
 # Baska sitelerden gonderilen formlarda oturum cerezi gitmez
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+# "Beni hatirla" isaretlenirse oturum bu sure boyunca saklanir
+app.permanent_session_lifetime = timedelta(days=30)
+# E-postadaki baglanti istekten degil buradan kurulur (sahte Host basligi baglantiyi yonlendiremesin)
+SITE_ADRESI = os.environ.get("FILO_SITE_ADRESI", "http://127.0.0.1:5000")
+SIFIRLAMA_SURESI = 3600   # saniye
 
 YAKITLAR = ["Benzin", "Dizel", "Hibrit", "Elektrik"]
 VITESLER = ["Manuel", "Otomatik"]
@@ -90,15 +115,30 @@ def form_sayfasi(baslik, arac):
                            yakitlar=YAKITLAR, vitesler=VITESLER, durumlar=DURUMLAR)
 
 
-GIRISSIZ_SAYFALAR = ("giris", "kayit", "static")
+GIRISSIZ_SAYFALAR = ("giris", "kayit", "static", "kirala", "sifremi_unuttum", "sifre_sifirla")
 # Musteri hesabi YALNIZCA bunlari acabilir; listede olmayan her sayfa ona kapalidir.
-MUSTERI_SAYFALARI = GIRISSIZ_SAYFALAR + ("cikis", "kirala", "hesabim", "hesabim_iptal")
+MUSTERI_SAYFALARI = GIRISSIZ_SAYFALAR + ("cikis", "hesabim", "hesabim_iptal")
+
+
+def oturum_gecerli_mi():
+    """Ayni hesaba baska yerden giris yapilinca veritabanindaki anahtar degisir."""
+    satirlar = sorgula("SELECT session_token, is_active FROM Users WHERE id = ?", (session["kullanici_id"],))
+    return bool(satirlar and satirlar[0].is_active and session.get("oturum")
+                and satirlar[0].session_token == session["oturum"])
 
 
 # Her istekten once calisir: giris ve yetki kontrolu.
 @app.before_request
 def giris_kontrolu():
+    if request.endpoint == "static":
+        return
+    if "kullanici_id" in session and not oturum_gecerli_mi():
+        session.clear()
+        flash("Oturumunuz kapandı: hesabınıza başka bir yerden giriş yapıldı ya da şifre değişti.", "danger")
+        return redirect(url_for("giris"))
     if "kullanici_id" not in session:
+        if request.endpoint == "ana_sayfa":
+            return redirect(url_for("kirala"))
         if request.endpoint not in GIRISSIZ_SAYFALAR:
             return redirect(url_for("giris"))
     elif session.get("musteri_id"):
@@ -118,60 +158,145 @@ def yetkili_gerekli(fonksiyon):
     return kontrol
 
 
+GIRIS_TURLERI = {"bireysel": "Bireysel", "kurumsal": "Kurumsal", "personel": "Personel"}
+
+
 @app.route('/giris', methods=["GET", "POST"])
 def giris():
+    tur = request.values.get("tip", "bireysel")
+    if tur not in GIRIS_TURLERI:
+        tur = "bireysel"
     if request.method == "POST":
         satirlar = sorgula(
-            "SELECT id, username, password_hash, is_staff, customer_id, first_name, last_name "
-            "FROM Users WHERE username = ? AND is_active = 1",
+            "SELECT u.id, u.username, u.password_hash, u.is_staff, u.customer_id, u.first_name, u.last_name, "
+            "c.customer_type, c.company_name "
+            "FROM Users u LEFT JOIN Customers c ON c.id = u.customer_id "
+            "WHERE u.username = ? AND u.is_active = 1",
             (request.form.get("username", "").strip(),))
         kullanici = satirlar[0] if satirlar else None
         # Sifre duz saklanmaz; girilen sifre, kayitli hash ile karsilastirilir.
         if kullanici and kullanici.password_hash and check_password_hash(
                 kullanici.password_hash, request.form.get("password", "")):
-            oturum_ac(kullanici)
-            return redirect(url_for("hesabim" if kullanici.customer_id else "ana_sayfa"))
+            # Hangi sekmeye ait oldugu ancak sifre dogrulandiktan sonra soylenir
+            gercek = {"INDIVIDUAL": "bireysel", "CORPORATE": "kurumsal"}.get(kullanici.customer_type, "personel")
+            if gercek != tur:
+                flash(f"Bu hesap {GIRIS_TURLERI[gercek]} girişine ait. O sekmeden giriş yapın.", "danger")
+                return render_template("giris.html", tur=gercek, turler=GIRIS_TURLERI)
+            donus = session.get("donus")   # girissiz yapilan arac aramasi
+            oturum_ac(kullanici, hatirla=bool(request.form.get("hatirla")))
+            if kullanici.customer_id:
+                return redirect(donus or url_for("hesabim"))
+            return redirect(url_for("ana_sayfa"))
         flash("Kullanıcı adı veya şifre hatalı.", "danger")
-    return render_template("giris.html")
+    return render_template("giris.html", tur=tur, turler=GIRIS_TURLERI)
 
 
-def oturum_ac(kullanici):
+def oturum_ac(kullanici, hatirla=False):
     session.clear()
+    session.permanent = hatirla
+    # Yeni anahtar eski oturumlari gecersiz kilar: hesap ayni anda tek yerde acik kalir
+    session["oturum"] = secrets.token_hex(16)
+    calistir("UPDATE Users SET session_token = ? WHERE id = ?", (session["oturum"], kullanici.id))
     session["kullanici_id"] = kullanici.id
     if kullanici.customer_id:   # musteri hesabi: personel yetkisi olamaz
         session["musteri_id"] = kullanici.customer_id
-        session["kullanici_adi"] = f"{kullanici.first_name} {kullanici.last_name}"
+        session["kullanici_adi"] = kullanici.company_name or f"{kullanici.first_name} {kullanici.last_name}"
         session["yetkili"] = False
     else:
         session["kullanici_adi"] = kullanici.username
         session["yetkili"] = bool(kullanici.is_staff)
 
 
+def sifre_hatasi(sifre, tekrar):
+    if len(sifre) < 8:
+        return "Şifre en az 8 karakter olmalı."
+    if sifre != tekrar:
+        return "Şifreler aynı değil."
+    return None
+
+
+def sifirlama_imzasi():
+    return URLSafeTimedSerializer(app.secret_key, salt="sifre-sifirlama")
+
+
+@app.route('/sifremi-unuttum', methods=["GET", "POST"])
+def sifremi_unuttum():
+    if request.method == "POST":
+        eposta = request.form.get("email", "").strip()
+        satirlar = sorgula("SELECT id, email, password_hash FROM Users WHERE email = ? AND is_active = 1", (eposta,))
+        if satirlar:
+            k = satirlar[0]
+            # Imzaya eski hash'in sonu girer: sifre degisince baglanti bir daha kullanilamaz
+            anahtar = sifirlama_imzasi().dumps([k.id, (k.password_hash or "")[-16:]])
+            baglanti = SITE_ADRESI + url_for("sifre_sifirla", anahtar=anahtar)
+            eposta_gonder(app.instance_path, k.email, "Şifre sıfırlama",
+                          f"Şifrenizi yenilemek için bağlantı (1 saat geçerli):\n{baglanti}\n\n"
+                          "Bu isteği siz yapmadıysanız bu iletiyi yok sayın.")
+        # Hesap olsun olmasin ayni yanit: kimin kayitli oldugu anlasilmasin
+        flash("Bu adrese kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi.", "success")
+        return redirect(url_for("giris"))
+    return render_template("sifremi_unuttum.html")
+
+
+@app.route('/sifre-sifirla/<anahtar>', methods=["GET", "POST"])
+def sifre_sifirla(anahtar):
+    try:
+        kullanici_id, iz = sifirlama_imzasi().loads(anahtar, max_age=SIFIRLAMA_SURESI)
+        satirlar = sorgula("SELECT password_hash FROM Users WHERE id = ? AND is_active = 1", (kullanici_id,))
+        gecerli = bool(satirlar) and (satirlar[0].password_hash or "")[-16:] == iz
+    except (BadSignature, ValueError, TypeError):
+        gecerli = False
+    if not gecerli:
+        flash("Bağlantı geçersiz ya da süresi dolmuş. Yeni bir bağlantı isteyin.", "danger")
+        return redirect(url_for("sifremi_unuttum"))
+    if request.method == "POST":
+        sifre = request.form.get("password", "")
+        hata = sifre_hatasi(sifre, request.form.get("password2", ""))
+        if hata:
+            flash(hata, "danger")
+        else:
+            calistir("UPDATE Users SET password_hash = ?, session_token = NULL WHERE id = ?",
+                     (generate_password_hash(sifre), kullanici_id))
+            session.clear()
+            flash("Şifreniz değişti. Yeni şifrenizle giriş yapın.", "success")
+            return redirect(url_for("giris"))
+    return render_template("sifre_sifirla.html")
+
+
 @app.route('/kayit', methods=["GET", "POST"])
 def kayit():
-    """Musteri kendi hesabini acar. Kullanici adi e-posta adresidir."""
+    """Musteri (bireysel ya da kurumsal) kendi hesabini acar. Kullanici adi e-posta adresidir."""
+    tur = "kurumsal" if request.values.get("tip") == "kurumsal" else "bireysel"
     if request.method == "POST":
         alan = lambda ad: request.form.get(ad, "").strip()
         ad, soyad, telefon, eposta = alan("first_name"), alan("last_name"), alan("phone"), alan("email").lower()
+        sirket, vergi_no = None, None
         sifre = request.form.get("password", "")
         try:
             if not (ad and soyad and telefon and "@" in eposta):
                 raise ValueError("Ad, soyad, telefon ve geçerli bir e-posta zorunludur.")
             if len(ad) > 100 or len(soyad) > 100 or len(telefon) > 30 or len(eposta) > 150:
                 raise ValueError("Girilen bilgilerden biri çok uzun.")
-            if len(sifre) < 8:
-                raise ValueError("Şifre en az 8 karakter olmalı.")
-            if sifre != request.form.get("password2", ""):
-                raise ValueError("Şifreler aynı değil.")
+            if tur == "kurumsal":
+                sirket, vergi_no = alan("company_name"), alan("tax_number")
+                if not sirket or len(sirket) > 200:
+                    raise ValueError("Şirket adı zorunludur.")
+                if not (vergi_no.isdigit() and len(vergi_no) in (10, 11)):
+                    raise ValueError("Vergi numarası 10 ya da 11 haneli olmalı.")
+            hata = sifre_hatasi(sifre, request.form.get("password2", ""))
+            if hata:
+                raise ValueError(hata)
             # Musteri ve hesabi birlikte olusur. Eski musteri kayitlariyla bilerek eslestirilmez:
             # baskasinin e-postasini yazan biri onun kiralama gecmisini gorebilirdi.
             with islem() as cursor:
                 cursor.execute("""
                     SET NOCOUNT ON;
-                    INSERT INTO Customers (customer_type, first_name, last_name, phone, email, status, created_at)
-                    VALUES ('INDIVIDUAL', ?, ?, ?, ?, 'ACTIVE', SYSDATETIME());
+                    INSERT INTO Customers (customer_type, first_name, last_name, company_name, tax_number,
+                                           phone, email, status, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE', SYSDATETIME());
                     SELECT CAST(SCOPE_IDENTITY() AS INT);
-                """, (ad, soyad, telefon, eposta))
+                """, ("CORPORATE" if tur == "kurumsal" else "INDIVIDUAL",
+                      ad, soyad, sirket, vergi_no, telefon, eposta))
                 musteri_id = cursor.fetchone()[0]
                 cursor.execute("""
                     INSERT INTO Users (username, email, password_hash, first_name, last_name,
@@ -179,16 +304,17 @@ def kayit():
                     VALUES (?, ?, ?, ?, ?, 1, 0, ?)
                 """, (eposta, eposta, generate_password_hash(sifre), ad, soyad, musteri_id))
             flash("Hesabınız oluşturuldu. E-posta adresiniz ve şifrenizle giriş yapın.", "success")
-            return redirect(url_for("giris"))
+            return redirect(url_for("giris", tip=tur))
         except ValueError as hata:
             flash(str(hata), "danger")
         except pyodbc.IntegrityError:
             flash("Bu e-posta adresiyle kayıt yapılamadı. Hesabınız varsa giriş yapın.", "danger")
-    return render_template("kayit.html", f=request.form)
+    return render_template("kayit.html", f=request.form, tur=tur)
 
 
 @app.route('/cikis', methods=["POST"])
 def cikis():
+    calistir("UPDATE Users SET session_token = NULL WHERE id = ?", (session["kullanici_id"],))
     session.clear()
     return redirect(url_for("giris"))
 
@@ -525,11 +651,11 @@ ACIK_REZERVASYON = ("PENDING", "CONFIRMED")
 # Suresi gecmis ama iade edilmemis arac, geri gelene kadar kiralanamaz.
 MUSAIT_ARAC_SQL = """
     SELECT v.id, v.plate, b.name AS marka, m.name AS model, v.model_year,
-           v.fuel_type, v.transmission, v.daily_price
+           v.fuel_type, v.transmission, v.daily_price, v.category_id
     FROM Vehicles v
     JOIN VehicleModels m ON m.id = v.model_id
     JOIN VehicleBrands b ON b.id = m.brand_id
-    WHERE v.category_id = ? AND v.status <> 'MAINTENANCE'
+    WHERE (? = 0 OR v.category_id = ?) AND v.category_id IS NOT NULL AND v.status <> 'MAINTENANCE'
       AND NOT EXISTS (
           SELECT 1 FROM RentalContracts s
           WHERE s.vehicle_id = v.id AND s.start_at < ?
@@ -559,7 +685,7 @@ def islem():
 
 
 def musait_araclar(kategori_id, alis, iade, haric_rezervasyon=0):
-    return sorgula(MUSAIT_ARAC_SQL, (kategori_id, iade, alis, iade, alis, haric_rezervasyon))
+    return sorgula(MUSAIT_ARAC_SQL, (kategori_id, kategori_id, iade, alis, iade, alis, haric_rezervasyon))
 
 
 def gun_sayisi(baslangic, bitis):
@@ -620,8 +746,8 @@ def rezervasyon_ekle():
                 return redirect(url_for("rezervasyon_detay", rezervasyon_id=yeni_id))
     except ValueError as hata:
         flash(str(hata), "danger")
-    except (KeyError, pyodbc.Error):
-        flash("Rezervasyon oluşturulamadı. Alanları kontrol edin.", "danger")
+    except (KeyError, pyodbc.Error) as hata:
+        flash(kayit_hatasi(hata, "Rezervasyon oluşturulamadı. Alanları kontrol edin."), "danger")
 
     return render_template(
         "rezervasyon_yeni.html", f=f, sonuclar=sonuclar, gun=gun,
@@ -644,10 +770,18 @@ def arama_oku(f):
     return int(f["category_id"]), alis, iade
 
 
+ARAC_DOLU = "Veritabanı bütünlük hatası: bu araç aynı tarihler için başka bir kayıtta. Başka araç seçin."
+
+
+def kayit_hatasi(hata, genel):
+    """Cakisma tetikleyicisinin hatasini (50001) kullaniciya anlasilir gosterir."""
+    return ARAC_DOLU if "50001" in str(hata) else genel
+
+
 def secilen_arac(sonuclar, f):
     arac = next((a for a in sonuclar if str(a.id) == f.get("vehicle_id")), None)
     if not arac:
-        raise ValueError("Seçilen araç bu tarihlerde müsait değil.")
+        raise ValueError(ARAC_DOLU)
     return arac
 
 
@@ -656,9 +790,9 @@ def rezervasyon_kaydet(musteri_id, kategori_id, arac, f, alis, iade, bekleyen_si
     with islem() as cursor:
         # yeni_numara tabloyu kilitledigi icin asagidaki kontroller ayni anda gelen istekte de gecerlidir
         numara = yeni_numara(cursor, "Reservations", "reservation_number", "RSV")
-        cursor.execute(MUSAIT_ARAC_SQL, (kategori_id, iade, alis, iade, alis, 0))
+        cursor.execute(MUSAIT_ARAC_SQL, (kategori_id, kategori_id, iade, alis, iade, alis, 0))
         if arac.id not in [satir.id for satir in cursor.fetchall()]:
-            raise ValueError("Seçilen araç bu tarihlerde müsait değil.")
+            raise ValueError(ARAC_DOLU)
         if bekleyen_siniri:
             cursor.execute("SELECT COUNT(*) FROM Reservations WHERE customer_id = ? AND status = 'PENDING'",
                            (musteri_id,))
@@ -671,7 +805,7 @@ def rezervasyon_kaydet(musteri_id, kategori_id, arac, f, alis, iade, bekleyen_si
                 estimated_total, status, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', SYSDATETIME());
             SELECT CAST(SCOPE_IDENTITY() AS INT);
-        """, (numara, musteri_id, kategori_id, arac.id,
+        """, (numara, musteri_id, arac.category_id, arac.id,
               int(f["pickup_location_id"]), int(f["return_location_id"]),
               alis, iade, gun_sayisi(alis, iade) * arac.daily_price))
         return cursor.fetchone()[0], numara
@@ -689,10 +823,20 @@ def musteri_oturumu():
     return musteri_id
 
 
+ARAMA_ALANLARI = ("category_id", "pickup_at", "return_at", "pickup_location_id", "return_location_id")
+
+
 @app.route('/kirala', methods=["GET", "POST"])
 def kirala():
-    musteri_id = musteri_oturumu()
+    # Arama herkese aciktir; rezervasyon istegi musteri girisi ister
+    musteri_id = session.get("musteri_id")
+    if "kullanici_id" in session and not musteri_id:
+        abort(403)   # personel kendi rezervasyon sayfasini kullanir
     f = request.form if request.method == "POST" else request.args
+    if request.method == "POST" and not musteri_id:
+        session["donus"] = url_for("kirala", **{ad: f.get(ad, "") for ad in ARAMA_ALANLARI})
+        flash("Rezervasyon için giriş yapın ya da hesap oluşturun; aramanız saklandı.", "info")
+        return redirect(url_for("giris"))
     sonuclar, gun = None, None
     try:
         if f.get("pickup_at") and f.get("return_at") and f.get("category_id"):
@@ -711,8 +855,8 @@ def kirala():
                 return redirect(url_for("hesabim"))
     except ValueError as hata:
         flash(str(hata), "danger")
-    except (KeyError, pyodbc.Error):
-        flash("İstek gönderilemedi. Alanları kontrol edin.", "danger")
+    except (KeyError, pyodbc.Error) as hata:
+        flash(kayit_hatasi(hata, "İstek gönderilemedi. Alanları kontrol edin."), "danger")
     return render_template("kirala.html", f=f, sonuclar=sonuclar, gun=gun, **arama_secenekleri())
 
 

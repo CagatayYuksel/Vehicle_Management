@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block baslik %}Yeni şifre - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="giris-kutu">
+    <header>
+        <i class="bi bi-key" aria-hidden="true"></i>
+        <h1>Yeni şifre belirle</h1>
+    </header>
+    <div class="govde">
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label" for="password">Yeni şifre (en az 8 karakter)</label>
+                <input class="form-control" type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password2">Yeni şifre tekrar</label>
+                <input class="form-control" type="password" id="password2" name="password2" minlength="8" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Şifreyi değiştir</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block baslik %}Şifremi unuttum - Araç Filo Sistemi{% endblock %}
+{% block icerik %}
+<div class="giris-kutu">
+    <header>
+        <i class="bi bi-envelope" aria-hidden="true"></i>
+        <h1>Şifremi unuttum</h1>
+    </header>
+    <div class="govde">
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label" for="email">Hesabınızın e-posta adresi</label>
+                <input class="form-control" id="email" name="email" type="email" autocomplete="email" required autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Sıfırlama bağlantısı gönder</button>
+        </form>
+        <p class="text-center small mt-3 mb-0"><a href="{{ url_for('giris') }}">Girişe dön</a></p>
+    </div>
+</div>
+{% endblock %}
