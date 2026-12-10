@@ -32,6 +32,11 @@ Araç ve filo yönetim sistemi (Veritabanı dersi dönem projesi). Hedef; araçl
 
 - Müşteri hesabı: e-posta ile kayıt ve giriş, müsait araç arayıp rezervasyon isteği gönderme, kendi rezervasyon ve kiralamalarını görme, onay bekleyen isteği iptal etme
 - Müşteri hesabı personel sayfalarını açamaz; istekler "Bekliyor" olarak gelir, onay ve teslimi personel yapar (en fazla 3 bekleyen istek, çevrim içi ödeme yok)
+- Giriş yapmadan araç arama: tarih, saat ve alış/iade şubesi seçilip müsait araçlar görülür; rezervasyon için giriş istenir
+- Bireysel, kurumsal ve personel giriş sekmeleri; kurumsal kayıtta şirket adı ve vergi numarası
+- Aynı hesap tek yerde açık kalır (yeni giriş eski oturumu kapatır); "beni hatırla" ve şifreyi göster/gizle
+- Şifremi unuttum: e-postayla 1 saat geçerli, tek kullanımlık sıfırlama bağlantısı
+- Veritabanı bütünlüğü: `TR_Reservations_cakisma` tetikleyicisi aynı aracın çakışan iki açık rezervasyonunu reddeder (hata 50001)
 - Araç listesinde ve kiralama kartlarında model fotoğrafları (temsili; Wikimedia Commons, CC BY-SA lisanslı, yazarlar `static/araclar/kaynaklar.json` dosyasında)
 
 ## Kurulum
