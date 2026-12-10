@@ -1,35 +1,51 @@
 {% extends "base.html" %}
 {% block baslik %}Araç kirala - Araç Filo Sistemi{% endblock %}
 {% block icerik %}
+{% if vitrin is not none and not session.musteri_id %}
+{% set foto = arac_foto('BMW', 'X1') %}
+<section class="karsilama">
+    <div>
+        <h1>Tarihini seç, aracını bul.</h1>
+        <p>{{ vitrin|sum(attribute='adet') }} kiralanabilir araç, {{ vitrin|length }} model, {{ lokasyonlar|length }} şube. Müsait araçları görmek için hesap gerekmez.</p>
+    </div>
+    {% if foto %}
+    <figure>
+        <img src="{{ foto.adres }}" alt="Beyaz BMW X1">
+        <figcaption class="foto-kaynak"><a href="{{ foto.sayfa }}" target="_blank" rel="noopener">{{ foto.yazar }}, {{ foto.lisans }}</a></figcaption>
+    </figure>
+    {% endif %}
+</section>
+{% else %}
 <h1 class="h3 mb-3">Araç kirala</h1>
+{% endif %}
 
-<form method="get" class="card card-body mb-4">
+<form method="get" class="card card-body arama mb-4" aria-label="Müsait araç arama">
     <div class="row g-3">
         <div class="col-md-4">
-            <label class="form-label" for="category_id">Araç kategorisi</label>
-            <select class="form-select" id="category_id" name="category_id" required>
-                <option value="0">Tüm kategoriler</option>
-                {% for k in kategoriler %}<option value="{{ k.id }}" {% if f.get('category_id') == k.id|string %}selected{% endif %}>{{ k.name }}</option>{% endfor %}
-            </select>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="pickup_at">Alış zamanı</label>
-            <input class="form-control" type="datetime-local" id="pickup_at" name="pickup_at" required value="{{ f.get('pickup_at', '') }}">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="return_at">İade zamanı</label>
-            <input class="form-control" type="datetime-local" id="return_at" name="return_at" required value="{{ f.get('return_at', '') }}">
-        </div>
-        <div class="col-md-4">
-            <label class="form-label" for="pickup_location_id">Alış şubesi</label>
+            <label class="form-label" for="pickup_location_id"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>Alış şubesi</label>
             <select class="form-select" id="pickup_location_id" name="pickup_location_id">
                 {% for l in lokasyonlar %}<option value="{{ l.id }}" {% if f.get('pickup_location_id') == l.id|string %}selected{% endif %}>{{ l.name }} ({{ l.city }})</option>{% endfor %}
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label" for="return_location_id">İade şubesi</label>
+            <label class="form-label" for="pickup_at"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Alış tarihi ve saati</label>
+            <input class="form-control" type="datetime-local" id="pickup_at" name="pickup_at" required min="{{ oneri.en_erken }}" value="{{ f.get('pickup_at') or oneri.alis }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="return_at"><i class="bi bi-calendar-check me-1" aria-hidden="true"></i>İade tarihi ve saati</label>
+            <input class="form-control" type="datetime-local" id="return_at" name="return_at" required min="{{ oneri.en_erken }}" value="{{ f.get('return_at') or oneri.iade }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="return_location_id"><i class="bi bi-signpost me-1" aria-hidden="true"></i>İade şubesi</label>
             <select class="form-select" id="return_location_id" name="return_location_id">
                 {% for l in lokasyonlar %}<option value="{{ l.id }}" {% if f.get('return_location_id') == l.id|string %}selected{% endif %}>{{ l.name }} ({{ l.city }})</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="category_id"><i class="bi bi-car-front me-1" aria-hidden="true"></i>Araç kategorisi</label>
+            <select class="form-select" id="category_id" name="category_id" required>
+                <option value="0">Tüm kategoriler</option>
+                {% for k in kategoriler %}<option value="{{ k.id }}" {% if f.get('category_id') == k.id|string %}selected{% endif %}>{{ k.name }}</option>{% endfor %}
             </select>
         </div>
         <div class="col-md-4 d-flex align-items-end">
@@ -44,7 +60,7 @@
 <div class="row g-3">
     {% for a in sonuclar %}
     <div class="col-sm-6 col-xl-4">
-        <form method="post" class="card card-body h-100">
+        <form method="post" class="card card-body h-100 arac-karti">
             {% for alan in ['category_id', 'pickup_at', 'return_at', 'pickup_location_id', 'return_location_id'] %}
             <input type="hidden" name="{{ alan }}" value="{{ f.get(alan, '') }}">
             {% endfor %}
@@ -66,6 +82,42 @@
     {% else %}
     <p class="text-muted">Bu tarihlerde bu kategoride müsait araç yok. Tarihi ya da kategoriyi değiştirin.</p>
     {% endfor %}
+</div>
+{% endif %}
+
+{% if vitrin %}
+<h2 class="bolum-basligi">Filodaki modeller</h2>
+<div class="vitrin">
+    {% for v in vitrin %}
+    {% set foto = arac_foto(v.marka, v.model) %}
+    <figure>
+        {% if foto %}<img src="{{ foto.adres }}" alt="{{ v.marka }} {{ v.model }}" loading="lazy">{% endif %}
+        <figcaption>
+            <strong>{{ v.marka }} {{ v.model }}</strong>
+            <span>Günlük {{ v.fiyat|para }} fiyatından başlar · {{ v.adet }} araç</span>
+            {% if foto %}<a class="foto-kaynak" href="{{ foto.sayfa }}" target="_blank" rel="noopener">{{ foto.yazar }}, {{ foto.lisans }}</a>{% endif %}
+        </figcaption>
+    </figure>
+    {% endfor %}
+</div>
+
+<div class="row g-4 g-lg-5">
+    <div class="col-lg-6">
+        <h2 class="bolum-basligi">Nasıl kiralanır</h2>
+        <ol class="adimlar">
+            <li><strong>Tarih ve şube seçin</strong><span>Müsait araçlar toplam fiyatıyla listelenir.</span></li>
+            <li><strong>İstek gönderin</strong><span>Bireysel ya da kurumsal hesabınızla giriş yapın.</span></li>
+            <li><strong>Onayı bekleyin</strong><span>Personel onaylayınca aracı alış şubesinden teslim alırsınız.</span></li>
+        </ol>
+    </div>
+    <div class="col-lg-6">
+        <h2 class="bolum-basligi">Şubelerimiz</h2>
+        <ul class="subeler">
+            {% for l in lokasyonlar %}
+            <li><i class="bi bi-geo-alt" aria-hidden="true"></i><span>{{ l.name }}</span><span class="text-muted">{{ l.city }}</span></li>
+            {% endfor %}
+        </ul>
+    </div>
 </div>
 {% endif %}
 {% endblock %}

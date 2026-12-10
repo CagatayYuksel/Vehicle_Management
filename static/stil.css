@@ -184,3 +184,47 @@ details summary { cursor: pointer; color: var(--vurgu-acik); font-size: .8125rem
 .giris-kutu .nav-pills { --bs-nav-pills-link-active-bg: var(--vurgu); --bs-nav-link-color: var(--yazi-soluk); }
 .giris-kutu .form-check-input { border-color: var(--yazi-soluk); }
 .giris-kutu .form-check-input:checked { background-color: var(--vurgu); border-color: var(--vurgu); }
+
+/* Arac secme karsilama sayfasi */
+.karsilama { display: grid; gap: 1.5rem 3rem; align-items: center; padding: 1rem 0 1.5rem; }
+.karsilama h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 600; letter-spacing: -.035em; line-height: 1.08; text-wrap: balance; margin-bottom: 1rem; }
+.karsilama p { font-size: 1.0625rem; color: var(--yazi-soluk); max-width: 34rem; margin: 0; }
+.karsilama figure { margin: 0; }
+.karsilama img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 1rem; }
+@media (min-width: 992px) { .karsilama { grid-template-columns: 5fr 6fr; } }
+
+.arama { box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / .8); --bs-card-border-color: var(--cizgi-belirgin); --bs-card-spacer-y: 1.25rem; --bs-card-spacer-x: 1.25rem; }
+.arama .form-label { color: var(--yazi-soluk); font-size: .8125rem; }
+.arama .form-control, .arama .form-select, .arama .btn { min-height: 2.75rem; }
+
+.bolum-basligi { font-size: 1.375rem; font-weight: 600; letter-spacing: -.02em; margin: 3rem 0 1.25rem; }
+.vitrin { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1.75rem 1.25rem; }
+.vitrin figure { margin: 0; }
+.vitrin img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: .75rem; margin-bottom: .75rem; }
+.vitrin figcaption { display: grid; gap: .15rem; }
+.vitrin figcaption span { color: var(--yazi-soluk); font-size: .875rem; }
+.vitrin .foto-kaynak { margin: 0; }
+
+.adimlar { list-style: none; padding: 0; margin: 0; counter-reset: adim; }
+.adimlar li { counter-increment: adim; display: grid; grid-template-columns: 2.25rem 1fr; column-gap: 1rem; padding: .75rem 0; }
+.adimlar li::before { content: counter(adim); grid-row: span 2; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--panel-ust); border: 1px solid var(--cizgi-belirgin); display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.adimlar span { color: var(--yazi-soluk); font-size: .875rem; }
+.subeler { list-style: none; padding: 0; margin: 0; }
+.subeler li { display: grid; grid-template-columns: auto 1fr auto; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid var(--cizgi); }
+.subeler i { color: var(--vurgu-acik); }
+.arac-karti { transition: border-color .15s ease-out; }
+.arac-karti:hover { --bs-card-border-color: var(--vurgu); }
+
+/* Giris sayfalari: genis ekranda iki sutun */
+.giris-vitrin { display: none; }
+@media (min-width: 992px) {
+    .giris-sayfasi { grid-template-columns: 1.1fr 1fr; padding: 0; place-items: stretch; }
+    .giris-vitrin { display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 2.5rem 3rem; background: radial-gradient(120% 80% at 0% 0%, #1d2046 0%, var(--menu-zemin) 60%); border-right: 1px solid var(--cizgi); }
+    .giris-sayfasi .giris-kutu-alani { align-self: center; justify-self: center; padding: 2rem 0; }
+    .giris-vitrin img { width: 100%; max-height: 40vh; object-fit: cover; border-radius: 1rem; }
+}
+.giris-marka { color: var(--yazi); font-weight: 600; font-size: 1.125rem; text-decoration: none; }
+.giris-marka i { color: var(--vurgu-acik); }
+.giris-slogan { font-size: clamp(1.75rem, 2.8vw, 2.5rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; text-wrap: balance; max-width: 30rem; }
+.giris-liste { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .75rem; color: #c3c8ff; }
+.giris-liste i { margin-right: .75rem; }

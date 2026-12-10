@@ -858,7 +858,23 @@ def kirala():
         flash(str(hata), "danger")
     except (KeyError, pyodbc.Error) as hata:
         flash(kayit_hatasi(hata, "İstek gönderilemedi. Alanları kontrol edin."), "danger")
-    return render_template("kirala.html", f=f, sonuclar=sonuclar, gun=gun, **arama_secenekleri())
+    # Arama yapilmadan once: filodaki modeller ve hazir tarih onerisi (yarin 10:00, 3 gun)
+    vitrin = None
+    if sonuclar is None:
+        vitrin = sorgula("""
+            SELECT b.name AS marka, m.name AS model, MIN(v.daily_price) AS fiyat, COUNT(*) AS adet
+            FROM Vehicles v
+            JOIN VehicleModels m ON m.id = v.model_id
+            JOIN VehicleBrands b ON b.id = m.brand_id
+            WHERE v.status <> 'MAINTENANCE'
+            GROUP BY b.name, m.name
+            ORDER BY fiyat, b.name
+        """)
+    yarin = (datetime.now() + timedelta(days=1)).replace(hour=10, minute=0)
+    oneri = {"alis": yarin.strftime("%Y-%m-%dT%H:%M"), "iade": (yarin + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M"),
+             "en_erken": datetime.now().strftime("%Y-%m-%dT%H:%M")}
+    return render_template("kirala.html", f=f, sonuclar=sonuclar, gun=gun, vitrin=vitrin, oneri=oneri,
+                           **arama_secenekleri())
 
 
 @app.route('/hesabim')
