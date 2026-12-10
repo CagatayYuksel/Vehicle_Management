@@ -68,7 +68,8 @@ Bağlantı ayarı `app.py` içindeki `baglan()` fonksiyonundadır (varsayılan: 
 |---|---|
 | `app.py` | Flask uygulaması, sayfalar ve SQL sorguları |
 | `templates/` | HTML şablonları (ortak düzen, giriş, araç, müşteri, rezervasyon, sözleşme, bakım, masraf, ceza, sigorta, evrak, rota, rapor ve özet sayfaları) |
-| `static/stil.css` | Arayüz stili |
+| `static/stil.css` | Personel panelinin stili |
+| `static/site.css`, `static/site/` | Müşteri sitesinin stili ve manzara/şehir fotoğrafları (Wikimedia Commons; yazar ve lisanslar `static/site/kaynaklar.json` dosyasında ve sayfa altında) |
 | `database/` | Şema, veri ve tablo açıklamaları |
 | `sifre_ayarla.py` | Kullanıcı şifresi belirleme |
 | `baglanti_test.py` | Veritabanı bağlantı denemesi |
@@ -86,7 +87,7 @@ Depodaki SQL dosyaları 20 tablo oluşturur. Tabloların açıklamaları: [datab
 | 05.12.2026 | Marka ve model bilgisi JOIN ile eklendi, arama kutusu, araç ekleme/düzenleme/silme ve giriş sistemi yapıldı. Arayüz Bootstrap ile düzenlendi, müşteri sayfaları eklendi. Kodlamada yapay zeka desteği alındı. |
 | 07.12.2026 | Rezervasyon ve kiralama sözleşmesi akışı (müsaitlik arama, onay, teslim, iade) ve araç formuna kategori alanı eklendi. Kira ödemeleri için `RentalPayments` tablosu ve sözleşme detay sayfası eklendi. Örnek verideki tutarsız rezervasyon durumları ve boş iade tarihleri `veri_duzeltme.sql` ile düzeltildi. Bakım, masraf ve trafik cezası sayfaları eklendi. Ceza kayıtlarının araç, sürücü ve tarihleri bağlı sözleşmelerle uyumlu hale getirildi. Raporlar sayfası eklendi. Rezervasyon kategorileri atanan araçla uyumlu hale getirildi. Arayüz sol menülü tasarıma geçirildi ve özet sayfası eklendi. Sigorta/kasko, evrak ve rota takibi için üç tablo ve sayfaları eklendi. Sıfırdan kurulumda süresi geçmiş sözleşmelerin ve yanlış "kirada" araçların kalması düzeltildi. Arayüz koyu temaya geçirildi, özet sayfasına filo durumu halka grafiği ve aylık gelir/maliyet grafiği eklendi, hata ve başarı mesajları ayrıldı, form alanlarının etiket eksikleri giderildi. Müşteri kaydı ve girişi, müşterinin rezervasyon isteği ve "Rezervasyonlarım" sayfaları eklendi; müşteri hesabına personel sayfaları kapatıldı. Yapay zeka desteği alındı. |
 | 08.12.2026 | Filodaki yedi model için Wikimedia Commons'tan serbest lisanslı fotoğraflar, yazar ve lisans bilgisiyle eklendi. Yapay zeka desteği alındı. |
-| 10.12.2026 | Girişsiz araç arama, bireysel/kurumsal/personel giriş sekmeleri, kurumsal kayıt, tek oturum, beni hatırla, şifreyi göster/gizle, e-postayla şifre sıfırlama ve çakışan rezervasyonu engelleyen veritabanı tetikleyicisi eklendi. Araç arama karşılama sayfası model vitrini, kiralama adımları ve şube listesiyle; giriş sayfaları görselli iki sütunlu düzenle yeniden tasarlandı. Yapay zeka desteği alındı. |
+| 10.12.2026 | Girişsiz araç arama, bireysel/kurumsal/personel giriş sekmeleri, kurumsal kayıt, tek oturum, beni hatırla, şifreyi göster/gizle, e-postayla şifre sıfırlama ve çakışan rezervasyonu engelleyen veritabanı tetikleyicisi eklendi. Araç arama karşılama sayfası model vitrini, kiralama adımları ve şube listesiyle; giriş sayfaları görselli iki sütunlu düzenle yeniden tasarlandı. Ardından müşteri tarafı araç kiralama sitesi düzenine geçirildi: fotoğraflı slayt gösterisi, arama kutusu, filo kartları, şehir fotoğraflı şube listesi, sık sorulan sorular ve alt bilgi. Yapay zeka desteği alındı. |
 
 ## Planlananlar
 

@@ -334,6 +334,17 @@ def arac_foto(marka, model):
     return {**FOTOGRAFLAR[ad], "adres": url_for("static", filename=f"araclar/{ad}.jpg")}
 
 
+# Musteri sitesindeki manzara ve sehir fotograflari (yine Wikimedia Commons)
+with open(os.path.join(app.static_folder, "site", "kaynaklar.json"), encoding="utf-8") as dosya:
+    SITE_FOTOGRAFLARI = json.load(dosya)
+app.jinja_env.globals["site_fotograflari"] = SITE_FOTOGRAFLARI
+
+
+@app.template_global()
+def site_foto(ad):
+    return {**SITE_FOTOGRAFLARI[ad], "adres": url_for("static", filename=f"site/{ad}.jpg")}
+
+
 @app.template_filter("para")
 def para(tutar):
     """1234567.5 -> 1.234.567,50 TL (Turkce yazim)."""

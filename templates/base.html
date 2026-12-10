@@ -1,20 +1,57 @@
+{# Iki gorunum var: ziyaretci ve musteri icin acik renkli kiralama sitesi, personel icin koyu yonetim paneli #}
+{% set site = not session.kullanici_id or session.musteri_id %}
 <!DOCTYPE html>
-<html lang="tr" data-bs-theme="dark">
+<html lang="tr" data-bs-theme="{{ 'light' if site else 'dark' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block baslik %}Araç Filo Sistemi{% endblock %}</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%235e6ad2'/%3E%3Cpath d='M2 5h7v5H2zM10 7h2.5l1.5 2v1h-4z' fill='white'/%3E%3Ccircle cx='4.5' cy='11' r='1.3' fill='white'/%3E%3Ccircle cx='11.5' cy='11' r='1.3' fill='white'/%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23{{ 'c24100' if site else '5e6ad2' }}'/%3E%3Cpath d='M2 5h7v5H2zM10 7h2.5l1.5 2v1h-4z' fill='white'/%3E%3Ccircle cx='4.5' cy='11' r='1.3' fill='white'/%3E%3Ccircle cx='11.5' cy='11' r='1.3' fill='white'/%3E%3C/svg%3E">
     <!-- Bootstrap, ikonlar ve yazi tipi CDN'den yuklenir (internet gerekir) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    {% if site %}
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='site.css', v='2') }}" rel="stylesheet">
+    {% else %}
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link href="{{ url_for('static', filename='stil.css', v='koyu-4') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='stil.css', v='koyu-5') }}" rel="stylesheet">
+    {% endif %}
 </head>
-<body>
-    {% if session.kullanici_id %}
-    {% set sayfa = request.endpoint or '' %}
+<body class="{{ 'site' if site else '' }}">
     <a class="atla" href="#icerik">İçeriğe geç</a>
+    {% set sayfa = request.endpoint or '' %}
+
+    {% if site %}
+    <header class="site-ust">
+        <nav class="navbar navbar-expand-lg" aria-label="Site menüsü">
+            <div class="container-xl">
+                <a class="navbar-brand site-marka" href="{{ url_for('kirala') }}"><i class="bi bi-car-front-fill" aria-hidden="true"></i>Araç Filo</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-menu" aria-controls="site-menu" aria-expanded="false" aria-label="Menüyü aç">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="site-menu">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('kirala') }}#filo">Araçlar</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('kirala') }}#subeler">Şubeler</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('kirala') }}#nasil">Kiralama adımları</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('kirala') }}#sorular">Sık sorulanlar</a></li>
+                    </ul>
+                    <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
+                        {% if session.musteri_id %}
+                        <span class="small me-1"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ session.kullanici_adi }}</span>
+                        <a class="btn btn-outline-dark" href="{{ url_for('hesabim') }}">Rezervasyonlarım</a>
+                        <form method="post" action="{{ url_for('cikis') }}"><button type="submit" class="btn btn-link link-dark">Çıkış</button></form>
+                        {% else %}
+                        <a class="btn btn-outline-dark" href="{{ url_for('giris') }}">Giriş yap</a>
+                        <a class="btn btn-primary" href="{{ url_for('kayit') }}">Üye ol</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    {% else %}
     <nav class="navbar navbar-dark ust-cubuk d-md-none" aria-label="Üst çubuk">
         <div class="container-fluid">
             <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu" aria-label="Menüyü aç">
@@ -32,10 +69,6 @@
             </div>
             <nav aria-label="Sayfalar">
                 <ul class="nav flex-column gap-1 flex-nowrap">
-                    {# Musteri hesabi yalnizca kendi iki sayfasini gorur #}
-                    {% set musteri_menusu = [
-                        ('kirala', 'car-front', 'Araç kirala', sayfa == 'kirala'),
-                        ('hesabim', 'calendar-check', 'Rezervasyonlarım', sayfa == 'hesabim')] %}
                     {% set personel_menusu = [
                         ('ana_sayfa', 'speedometer2', 'Özet', sayfa == 'ana_sayfa'),
                         ('araclar', 'car-front', 'Araçlar', sayfa.startswith('arac')),
@@ -49,52 +82,37 @@
                         ('evraklar', 'folder2-open', 'Evraklar', sayfa == 'evraklar'),
                         ('rotalar', 'signpost-split', 'Rotalar', sayfa == 'rotalar'),
                         ('raporlar', 'bar-chart', 'Raporlar', sayfa == 'raporlar')] %}
-                    {% for adres, ikon, ad, secili in (musteri_menusu if session.musteri_id else personel_menusu) %}
+                    {% for adres, ikon, ad, secili in personel_menusu %}
                     <li class="nav-item"><a class="nav-link {% if secili %}active{% endif %}" {% if secili %}aria-current="page"{% endif %} href="{{ url_for(adres) }}"><i class="bi bi-{{ ikon }}" aria-hidden="true"></i>{{ ad }}</a></li>
                     {% endfor %}
                 </ul>
             </nav>
             <form method="post" action="{{ url_for('cikis') }}" class="alt mt-auto pt-3">
-                <div class="small mb-2"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ session.kullanici_adi }}{% if not session.yetkili and not session.musteri_id %} (salt okunur){% endif %}</div>
+                <div class="small mb-2"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ session.kullanici_adi }}{% if not session.yetkili %} (salt okunur){% endif %}</div>
                 <button type="submit" class="btn btn-outline-light btn-sm w-100">Çıkış</button>
             </form>
         </div>
     </aside>
-    {% elif request.endpoint == 'kirala' %}
-    {# Giris yapmadan arac arayan ziyaretci #}
-    <header class="ust-cubuk d-flex justify-content-between align-items-center gap-2 px-3 py-2">
-        <span class="fw-semibold"><i class="bi bi-truck me-2" aria-hidden="true"></i>Araç Filo</span>
-        <span class="d-flex gap-2">
-            <a class="btn btn-sm btn-outline-light" href="{{ url_for('giris') }}">Giriş yap</a>
-            <a class="btn btn-sm btn-primary" href="{{ url_for('kayit') }}">Hesap oluştur</a>
-        </span>
-    </header>
     {% endif %}
 
-    {% set genis = session.kullanici_id or request.endpoint == 'kirala' %}
-    <main id="icerik" class="{{ ('icerik p-3 p-lg-4' if session.kullanici_id else 'p-3 p-lg-4') if genis else 'giris-sayfasi' }}">
-        {% if not genis %}
-        {# Giris, kayit ve sifre sayfalarinin sol yarisi (genis ekranda) #}
-        {% set foto = arac_foto('Kia', 'Ceed') %}
-        <aside class="giris-vitrin" aria-label="Tanıtım">
-            <a class="giris-marka" href="{{ url_for('kirala') }}"><i class="bi bi-truck me-2" aria-hidden="true"></i>Araç Filo</a>
+    {# Giris, kayit ve sifre sayfalari: solda fotograf, sagda form #}
+    {% set hesap_sayfasi = sayfa in ('giris', 'kayit', 'sifremi_unuttum', 'sifre_sifirla') %}
+    <main id="icerik" class="{{ ('hesap-sayfasi' if hesap_sayfasi else 'site-icerik') if site else 'icerik p-3 p-lg-4' }}">
+        {% block ust %}{% endblock %}
+        {% if hesap_sayfasi %}
+        {% set foto = site_foto('slayt-2') %}
+        <aside class="hesap-gorsel" style="background-image: url('{{ foto.adres }}')">
             <div>
-                <p class="giris-slogan">Tarihi siz seçin, araç sizi şubede beklesin.</p>
-                <ul class="giris-liste">
-                    <li><i class="bi bi-search" aria-hidden="true"></i>Giriş yapmadan müsait araçlara bakın</li>
-                    <li><i class="bi bi-calendar-check" aria-hidden="true"></i>İsteğinizin onay durumunu takip edin</li>
-                    <li><i class="bi bi-building" aria-hidden="true"></i>Bireysel ve kurumsal hesap açın</li>
+                <p>Tarihi siz seçin, araç sizi şubede beklesin.</p>
+                <ul>
+                    <li><i class="bi bi-check-circle" aria-hidden="true"></i>Giriş yapmadan müsait araçlara bakın</li>
+                    <li><i class="bi bi-check-circle" aria-hidden="true"></i>İsteğinizin onay durumunu takip edin</li>
+                    <li><i class="bi bi-check-circle" aria-hidden="true"></i>Bireysel ve kurumsal hesap açın</li>
                 </ul>
             </div>
-            {% if foto %}
-            <figure class="m-0">
-                <img src="{{ foto.adres }}" alt="Mavi Kia Ceed">
-                <figcaption class="foto-kaynak mt-1 mb-0"><a href="{{ foto.sayfa }}" target="_blank" rel="noopener">{{ foto.yazar }}, {{ foto.lisans }}</a></figcaption>
-            </figure>
-            {% endif %}
         </aside>
         {% endif %}
-        <div class="{{ 'container-xl px-0' if session.kullanici_id else 'container-xl' if genis else 'giris-kutu-alani' }}">
+        <div class="{{ 'hesap-form' if hesap_sayfasi else 'container-xl py-4' if site else 'container-xl px-0' }}">
             {% for tur, mesaj in get_flashed_messages(with_categories=true) %}
             <div class="alert alert-{{ tur if tur in ('success', 'danger') else 'info' }}" role="{{ 'alert' if tur == 'danger' else 'status' }}">
                 <i class="bi bi-{{ 'exclamation-circle' if tur == 'danger' else 'check-circle' if tur == 'success' else 'info-circle' }}" aria-hidden="true"></i>
@@ -105,7 +123,45 @@
             {% block icerik %}{% endblock %}
         </div>
     </main>
-    <!-- Dar ekranda menuyu acip kapatmak icin -->
+
+    {% if site %}
+    <footer class="site-alt">
+        <div class="container-xl">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <p class="site-marka"><i class="bi bi-car-front-fill" aria-hidden="true"></i>Araç Filo</p>
+                    <p>Araç filo ve kiralama sistemi. Bu site bir veritabanı dersi öğrenci projesidir; gerçek kiralama yapılmaz.</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <p class="alt-baslik">Hesap</p>
+                    <ul>
+                        <li><a href="{{ url_for('giris') }}">Bireysel giriş</a></li>
+                        <li><a href="{{ url_for('giris', tip='kurumsal') }}">Kurumsal giriş</a></li>
+                        <li><a href="{{ url_for('giris', tip='personel') }}">Personel girişi</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4">
+                    <p class="alt-baslik">Keşfet</p>
+                    <ul>
+                        <li><a href="{{ url_for('kirala') }}#filo">Araçlar</a></li>
+                        <li><a href="{{ url_for('kirala') }}#subeler">Şubeler</a></li>
+                        <li><a href="{{ url_for('kirala') }}#sorular">Sık sorulan sorular</a></li>
+                    </ul>
+                </div>
+            </div>
+            <details class="mt-4">
+                <summary>Fotoğraf kaynakları (Wikimedia Commons)</summary>
+                <ul class="kaynaklar">
+                    {% for ad, f in site_fotograflari.items() %}
+                    <li><a href="{{ f.sayfa }}" target="_blank" rel="noopener">{{ ad }}: {{ f.yazar }}, {{ f.lisans }}</a></li>
+                    {% endfor %}
+                </ul>
+            </details>
+        </div>
+    </footer>
+    {% endif %}
+
+    <!-- Menu, slayt gosterisi ve acilir sorular icin -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
     // Her sifre alanina "goster / gizle" dugmesi ekler
@@ -127,5 +183,6 @@
         grup.append(alan, dugme);
     });
     </script>
+    {% block betik %}{% endblock %}
 </body>
 </html>
