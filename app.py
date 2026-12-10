@@ -39,7 +39,8 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 # "Beni hatirla" isaretlenirse oturum bu sure boyunca saklanir
 app.permanent_session_lifetime = timedelta(days=30)
 # E-postadaki baglanti istekten degil buradan kurulur (sahte Host basligi baglantiyi yonlendiremesin)
-SITE_ADRESI = os.environ.get("FILO_SITE_ADRESI", "http://127.0.0.1:5000")
+PORT = int(os.environ.get("PORT", "5000"))
+SITE_ADRESI = os.environ.get("FILO_SITE_ADRESI", f"http://127.0.0.1:{PORT}")
 SIFIRLAMA_SURESI = 3600   # saniye
 
 YAKITLAR = ["Benzin", "Dizel", "Hibrit", "Elektrik"]
@@ -1627,4 +1628,4 @@ def kayit_sil(sayfa, kayit_id):
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=True, port=PORT)
